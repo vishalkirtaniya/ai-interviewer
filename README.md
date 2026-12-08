@@ -173,8 +173,8 @@ Scoring and the 80% gate are plain code, not LLM output.
 
 ## Milestones (Phase 1)
 
-- [ ] **M1 · Schemas**: JobProfile, Question, Rubric, Evaluation, RoundResult, Round, with LLM-output models separate from stored models. Done when invalid examples are rejected by tests.
-- [ ] **M2a · Cleaning**: the rule set above as a pure function with a cleaning report. Done when running it twice gives the same output and before/after reads correctly on three lessons.
+- [x] **M1 · Schemas**: JobProfile, Question, Rubric, Evaluation, RoundResult, Round, with LLM-output models separate from stored models. Done when invalid examples are rejected by tests.
+- [x] **M2a · Cleaning**: the rule set above as a pure function with a cleaning report. Done when running it twice gives the same output and before/after reads correctly on three lessons.
 - [ ] **M2b · Chunking and index**: heading-aware split, header prepend, metadata, lesson cards, persisted index. Done when a search for "self-consistency" returns the right chunk and filtering to theory chunks excludes all code chunks.
 - [ ] **M3 · Job profiler**: rules plus LLM fallback. Done when five sample job descriptions give the expected level and one low-confidence case asks for confirmation.
 - [ ] **M4 · Retrieval**: lesson-card topic pick, per-topic hybrid search, coverage check. Done when every must-have is represented and an off-topic description abstains.

@@ -15,6 +15,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "openpyxl>=3.1.5",
     # filled in by `uv add --dev`
     "pytest>=9.2.0",
     "ruff>=0.17.6",

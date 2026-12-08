@@ -72,6 +72,15 @@ class Settings:  # all project settings in one place
     APP_NAME: str = field(
         default_factory=lambda: os.getenv("APP_NAME", "AI-Interviewer")
     )  # sent to OpenRouter as the app title
+    MIN_CHUNK_TOKENS: int = 80  # chunks smaller than this get merged into a neighbour
+    MAX_CHUNK_TOKENS: int = 800  # chunks larger than this get split
+    CHARS_PER_TOKEN: int = 4  # rough size estimate, avoids needing a tokenizer
+    MANIFEST_PATH: Path = (
+        BASE_DIR / "data" / "manifest.csv"
+    )  # the lesson list exported from your spreadsheet
+    CHUNKS_PATH: Path = (
+        BASE_DIR / "data" / "chunks.jsonl"
+    )  # cleaned chunks saved for BM25 and rebuilds
 
     def __post_init__(
         self,
@@ -112,6 +121,12 @@ class Settings:  # all project settings in one place
                 "OPENROUTER_API_KEY is not set; add it to your .env file"
             )  # clear, early error
         return self.OPENROUTER_API_KEY  # hand back the key for the caller to use
+        if self.MIN_CHUNK_TOKENS >= self.MAX_CHUNK_TOKENS:  # the size window must have a width
+            raise ValueError(
+                "MIN_CHUNK_TOKENS must be below MAX_CHUNK_TOKENS"
+            )  # clear startup error
+        if self.CHARS_PER_TOKEN < 1:  # must be a positive ratio
+            raise ValueError("CHARS_PER_TOKEN must be at least 1")  # clear startup error
 
 
 settings = Settings()  # one shared settings object for the whole app

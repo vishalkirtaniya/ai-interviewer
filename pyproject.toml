@@ -1,0 +1,31 @@
+[project]
+name = "ai-interviewer"  # package name; the import name is ai_interviewer
+version = "0.1.0"  # first development version
+description = "Multi-agent RAG interviewer for practising AI engineering interviews"  # short summary
+readme = "README.md"  # shown on package pages
+authors = [
+    { name = "vishalkirtaniya", email = "vishalkirtaniyaofficial@gmail.com" }  # your existing author entry
+]
+requires-python = ">=3.12"  # minimum Python version
+dependencies = [
+    # filled in by `uv add`, do not edit by hand
+    "langchain-community>=0.4.2",
+    "rank-bm25>=0.2.2",
+]
+
+[dependency-groups]
+dev = [
+    # filled in by `uv add --dev`
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]  # kept as you had it; confirm this version range exists
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]  # where pytest looks for tests
+
+[tool.ruff]
+line-length = 100  # allow slightly longer lines than the default

@@ -1,0 +1,42 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# ---------- Virtual environment ----------
+.venv/
+venv/
+
+# ---------- Test, lint and type-check caches ----------
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ---------- Secrets (never commit these) ----------
+.env
+.env.*
+!.env.example
+
+# ---------- Generated data (rebuilt by the ingestion script) ----------
+data/
+*.db
+*.sqlite
+*.sqlite3
+chroma/
+
+# ---------- Logs ----------
+*.log
+logs/
+
+# ---------- Editors and OS files ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---------- Notebooks ----------
+.ipynb_checkpoints/

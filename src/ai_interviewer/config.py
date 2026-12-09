@@ -64,7 +64,16 @@ class Settings:  # all project settings in one place
     DEFAULT_MODEL: str = field(
         default_factory=lambda: os.getenv("DEFAULT_MODEL", "nvidia/nemotron-3.5-super-vl:free")
     )  # fallback model id
-    EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "nvidia/nemotron-3.5-embed-1b:free")
+    EMBEDDING_URL: str = "https://openrouter.ai/api/v1/embeddings"
+    EMBEDDING_MODEL: str = field(
+        default_factory=lambda: os.getenv("EMBEDDING_MODEL", "nvidia/nemotron-3.5-embed-1b:free")
+    )
+    EMBEDDING_DIM: int = 2048  # vector size, confirmed by the smoke test
+    EMBED_BATCH_SIZE: int = 32  # texts per embedding request
+    EMBED_MAX_RETRIES: int = 4  # extra attempts after a temporary failure
+    COLLECTION_NAME: str = (
+        "course_chunks"  # Chroma collection name (needs at least 3 characters)__init__
+    )
 
     APP_URL: str = field(
         default_factory=lambda: os.getenv("APP_URL", "http://localhost:8000")
@@ -112,6 +121,16 @@ class Settings:  # all project settings in one place
             w <= 0 for w in self.DIFFICULTY_WEIGHTS.values()
         ):  # zero or negative weights break scoring
             raise ValueError("DIFFICULTY_WEIGHTS values must be positive")  # clear error
+        if self.EMBEDDING_DIM < 1:  # a vector needs at least one number
+            raise ValueError("EMBEDDING_DIM must be at least 1")  # clear startup error
+        if self.EMBED_BATCH_SIZE < 1:  # a request needs at least one text
+            raise ValueError("EMBED_BATCH_SIZE must be at least 1")  # clear startup error
+        if self.EMBED_MAX_RETRIES < 0:  # zero means no retries
+            raise ValueError("EMBED_MAX_RETRIES must not be negative")  # clear startup error
+        if len(self.COLLECTION_NAME) < 3:  # Chroma rejects shorter names
+            raise ValueError(
+                "COLLECTION_NAME must have at least 3 characters"
+            )  # clear startup error
 
     def require_api_key(
         self,

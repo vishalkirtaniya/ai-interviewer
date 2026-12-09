@@ -1,0 +1,784 @@
+
+=== p00-04: APIs & Keys (9 chunks) ===
+c_9b040b8f806e  lesson_card    111 tok  --  Lesson card
+c_15498ff58657  problem         66 tok  --  The Problem
+c_2123e9141a81  concept         42 tok  --  The Concept
+c_0fbb8b83ca6e  code           227 tok  VC  Build It > Step 2: First API call (Python)
+c_4af674457528  code           107 tok  VC  Build It > Step 3: First API call (TypeScript)
+c_7651b31b691d  code           200 tok  VC  Build It > Step 4: Raw HTTP (no SDK)
+c_675fe63825db  code            96 tok  V-  Use It
+c_59161fb18d03  exercise       258 tok  --  Exercises > Hints
+c_0ec95f657e55  glossary       144 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 1, 'code': 4, 'exercise': 1, 'glossary': 1}
+
+=== p11-01: Prompt Engineering: Techniques & Patterns (30 chunks) ===
+c_3af1a09e0e8c  lesson_card    189 tok  --  Lesson card
+c_97e89d6baebf  problem        428 tok  --  The Problem
+c_3e8d5459c5dc  concept        288 tok  V-  The Concept > Anatomy of a Prompt
+c_5722574877c6  concept        350 tok  --  The Concept > Role Prompting: Why "You are an expert X" Works
+c_0cc31ca35b7f  concept        279 tok  --  The Concept > Instruction Clarity: Specific Beats Vague
+c_07d4a54dd30c  concept        281 tok  V-  The Concept > Output Format Control
+c_eca7a5d80023  concept        277 tok  --  The Concept > Constraint Specification
+c_efa17c1efbe6  concept        225 tok  V-  The Concept > Temperature and Sampling
+c_fc059328c130  concept        312 tok  V-  The Concept > Context Windows: What Fits Where
+c_e2f205c7d367  concept        638 tok  --  The Concept > Prompt Patterns
+c_2d092510e3e5  concept        282 tok  V-  The Concept > Anti-Patterns
+c_f3b15d1ef6c9  concept        195 tok  V-  The Concept > Cross-Model Prompt Design
+c_27b6139533e8  code            53 tok  --  Build It > Step 1: Prompt Template Library
+c_e391c768d413  code           792 tok  -C  Build It > Step 1: Prompt Template Library
+c_a49778600159  code           641 tok  --  Build It > Step 1: Prompt Template Library
+c_28c1aa5e6b69  code           405 tok  -C  Build It > Step 2: Prompt Builder
+c_48b6d09790f1  code            60 tok  --  Build It > Step 3: Multi-Model Testing Harness
+c_ad2753131a97  code           799 tok  VC  Build It > Step 3: Multi-Model Testing Harness
+c_99539d20d584  code           248 tok  --  Build It > Step 3: Multi-Model Testing Harness
+c_8837c2676d03  code           686 tok  -C  Build It > Step 4: Prompt Comparison and Scoring
+c_21b410f8a1d9  code            34 tok  --  Build It > Step 5: Test Suite Runner
+c_f4560564bd6d  code           795 tok  VC  Build It > Step 5: Test Suite Runner
+c_9cf9b8114d23  code           444 tok  --  Build It > Step 5: Test Suite Runner
+c_66353f94d3d6  code           396 tok  -C  Build It > Step 6: Run Everything
+c_8d55ab2efb60  code           215 tok  VC  Use It > OpenAI: Temperature and System Messages
+c_dcec423d4249  code           246 tok  VC  Use It > Anthropic: System Message + Assistant Prefill
+c_8086451fdd10  code           197 tok  VC  Use It > Google: Gemini with Safety Settings
+c_0a8fd397b448  code           231 tok  VC  Use It > Provider-Agnostic Prompt Templates
+c_4858074e8b1b  exercise       352 tok  --  Exercises
+c_6340451b8c6d  glossary       450 tok  V-  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 10, 'code': 16, 'exercise': 1, 'glossary': 1}
+
+=== p11-02: Few-Shot, Chain-of-Thought, Tree-of-Thought (21 chunks) ===
+c_beb74a435aea  lesson_card    159 tok  --  Lesson card
+c_34d23ba8edbc  problem        317 tok  V-  The Problem
+c_25c873b26b57  concept        277 tok  V-  The Concept > Zero-Shot vs Few-Shot: When Examples Beat Instructions
+c_7ad7009a90db  concept        190 tok  V-  The Concept > Example Selection: Similar Beats Random
+c_ff3db6c97ee3  concept        499 tok  V-  The Concept > Chain-of-Thought: Giving Models Scratch Paper
+c_e0164660bc8c  concept        251 tok  V-  The Concept > Self-Consistency: Sample Many, Vote Once
+c_54f8895ec9ec  concept        260 tok  V-  The Concept > Tree-of-Thought: Branching Exploration
+c_4c9ce534d14b  concept        208 tok  V-  The Concept > ReAct: Thinking + Doing
+c_4ab71f491092  concept        266 tok  V-  The Concept > Structured Prompting: XML Tags, Delimiters, Headers
+c_6801f02775ee  concept        149 tok  --  The Concept > Prompt Chaining: Sequential Decomposition
+c_9b6467c704e2  concept        312 tok  V-  The Concept > Performance Comparison
+c_6d1f115de2c4  code           301 tok  -C  Build It > Step 1: Few-Shot Example Store
+c_42b3dd26663e  code           238 tok  -C  Build It > Step 2: Chain-of-Thought Prompt Builder
+c_aa480e951501  code           317 tok  -C  Build It > Step 3: Self-Consistency Voting
+c_24e0b89ec070  code           318 tok  -C  Build It > Step 4: Tree-of-Thought Solver
+c_0a2326125c10  code           270 tok  -C  Build It > Step 5: Full Pipeline
+c_259913f7a4c8  code           292 tok  VC  Use It > Template-Driven Few-Shot Prompts
+c_cc44bc392e31  code           202 tok  VC  Use It > Compiled Prompts
+c_066b1f5cb811  code           169 tok  --  Use It > Comparison: From-Scratch vs Frameworks
+c_05a7d07f02ef  exercise       294 tok  --  Exercises
+c_c7863731c845  glossary       320 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 9, 'code': 8, 'exercise': 1, 'glossary': 1}
+
+=== p11-03: Structured Outputs: JSON, Schema Validation, Constrained Decoding (17 chunks) ===
+c_39d9f9445f06  lesson_card    168 tok  --  Lesson card
+c_8d4a8216ba21  problem        404 tok  V-  The Problem
+c_7dc3a65efccc  concept        378 tok  V-  The Concept > The Structured Output Spectrum
+c_036332906283  concept        252 tok  -C  The Concept > JSON Schema: The Contract Language
+c_5c1542db2e07  concept        154 tok  -C  The Concept > The Pydantic Pattern
+c_bf5257fd2374  concept        179 tok  --  The Concept > Function Calling / Tool Use
+c_fb7af575fa5e  concept        312 tok  --  The Concept > Common Failure Modes
+c_5ebeca8098fb  code           720 tok  -C  Build It > Step 1: JSON Schema Validator
+c_e20cd69940a3  code           398 tok  -C  Build It > Step 2: Pydantic-Style Model to Schema
+c_508b85ecfe85  code           457 tok  -C  Build It > Step 3: Constrained Token Filter
+c_817b62a5d40b  code           422 tok  -C  Build It > Step 4: Extraction Pipeline
+c_04c39d1fea97  code           465 tok  -C  Build It > Step 5: Run the Full Pipeline
+c_c5fe6f95d03f  code           234 tok  VC  Use It > OpenAI Structured Outputs
+c_dd08ed9ef4fc  code           245 tok  VC  Use It > Anthropic Tool Use
+c_ab7193f391a3  code           195 tok  VC  Use It > Instructor Library
+c_d8b28346b8f5  exercise       352 tok  --  Exercises
+c_5d814854f54a  glossary       431 tok  V-  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 5, 'code': 8, 'exercise': 1, 'glossary': 1}
+
+=== p11-04: Embeddings & Vector Representations (21 chunks) ===
+c_a8a589671cd5  lesson_card    174 tok  --  Lesson card
+c_2582691e2a22  problem        249 tok  --  The Problem
+c_c301c83c8333  concept        135 tok  --  The Concept > What Is an Embedding?
+c_bfb525e999b5  concept        207 tok  --  The Concept > The Word2Vec Breakthrough
+c_5c10ca91cc01  concept        311 tok  --  The Concept > From Words to Sentences
+c_394a5bc271bf  concept        338 tok  V-  The Concept > Modern Embedding Models
+c_a49e5531dca7  concept        385 tok  VC  The Concept > Similarity Metrics
+c_fa87b4abe1bf  concept        344 tok  V-  The Concept > Vector Databases and HNSW
+c_81e6b0e55af6  concept        426 tok  --  The Concept > Chunking Strategies
+c_d78f7f7b989b  concept        207 tok  --  The Concept > Bi-Encoders vs Cross-Encoders
+c_578174ba87f1  concept        187 tok  V-  The Concept > Matryoshka Embeddings
+c_315c97c2d396  concept        187 tok  V-  The Concept > Binary Quantization
+c_8ed469283c38  code           297 tok  -C  Build It > Step 1: Text Chunking
+c_33de5bd8b670  code           374 tok  -C  Build It > Step 2: Building Embeddings from Scratch
+c_4deb6ebd46be  code           107 tok  -C  Build It > Step 3: Similarity Functions
+c_f61b9a4eb795  code           326 tok  -C  Build It > Step 4: Vector Index with Brute-Force Search
+c_b92275bafc15  code           357 tok  -C  Build It > Step 5: The Semantic Search Engine
+c_20a7068d10b9  code           107 tok  -C  Build It > Step 6: Comparing Similarity Metrics
+c_0b2e84916d5f  code           370 tok  VC  Use It
+c_054f57202e3a  exercise       320 tok  --  Exercises
+c_455626b14756  glossary       478 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 10, 'code': 7, 'exercise': 1, 'glossary': 1}
+
+=== p11-05: Context Engineering: Windows, Budgets, Memory, and Retrieval (21 chunks) ===
+c_a7b90b836eeb  lesson_card    194 tok  --  Lesson card
+c_ace8ab177bdc  problem        464 tok  V-  The Problem
+c_4d6ba27c8099  concept        129 tok  --  The Concept > The Context Window is a Scarce Resource
+c_23cbb856dce5  concept        243 tok  V-  The Concept > Lost-in-the-Middle
+c_f98cc1c7a4bc  concept        400 tok  V-  The Concept > Context Components
+c_973faeaf3dc9  concept        283 tok  --  The Concept > Context Compression Strategies
+c_3316e24a43fd  concept        197 tok  V-  The Concept > Memory Systems
+c_ce65239fbfa6  concept        180 tok  --  The Concept > Dynamic Context Assembly
+c_60822b45faa3  code           127 tok  -C  Build It > Step 1: Token Counter
+c_66b18dbbf8ce  code           567 tok  -C  Build It > Step 2: Context Budget Manager
+c_af1ca7dec345  code           238 tok  -C  Build It > Step 3: Lost-in-the-Middle Reordering
+c_d877c96f3932  code           432 tok  -C  Build It > Step 4: Conversation History Compressor
+c_7fd49e70fa5c  code           731 tok  -C  Build It > Step 5: Dynamic Tool Selector
+c_250f5d401251  code            49 tok  --  Build It > Step 6: Full Context Assembly Pipeline
+c_e02019dfd98b  code           793 tok  VC  Build It > Step 6: Full Context Assembly Pipeline
+c_3360a0204ea2  code           449 tok  --  Build It > Step 6: Full Context Assembly Pipeline
+c_af35af3128df  code           151 tok  V-  Use It > Harness-Managed Context
+c_5f4a5901711e  code           190 tok  --  Use It > Dynamic Context Loading
+c_3d36188f6de2  code           127 tok  --  Use It > RAG as Context Engineering
+c_562436a97f0a  exercise       361 tok  V-  Exercises
+c_e32b97077256  glossary       519 tok  V-  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 6, 'code': 11, 'exercise': 1, 'glossary': 1}
+
+=== p11-11: Caching, Rate Limiting & Cost Optimization (29 chunks) ===
+c_fbebb222a14b  lesson_card    183 tok  --  Lesson card
+c_ba3bbb0c820f  problem        338 tok  V-  The Problem
+c_1b4aada27bdf  concept        410 tok  V-  The Concept > Provider Caching: Built-in Discounts
+c_e26091527a5f  concept        165 tok  --  The Concept > Semantic Caching: Your Custom Layer
+c_25efec396175  concept        114 tok  --  The Concept > Exact Caching: Hash and Match
+c_e0c537c5baf0  concept        190 tok  V-  The Concept > Rate Limiting: Protecting Your Budget
+c_e0ff3edfb6a6  concept        114 tok  V-  The Concept > Model Routing: Right Model for the Right Job
+c_4ba1ef15b0fd  concept        107 tok  --  The Concept > Cost Tracking: Know Where the Money Goes
+c_0fe32eb8b995  concept        104 tok  V-  The Concept > Batching: Bulk Discounts
+c_3a07d08e35c8  concept        108 tok  V-  The Concept > Budget Alerts and Circuit Breakers
+c_fd448f7fbe30  concept        218 tok  V-  The Concept > The Optimization Stack
+c_bcd79abde934  concept        180 tok  V-  The Concept > Real Savings: Before and After
+c_9f47631277d4  code           529 tok  VC  Build It > Step 1: Cost Calculator
+c_f51083945507  code           462 tok  -C  Build It > Step 2: Exact Cache
+c_596c25309eb8  code           577 tok  -C  Build It > Step 3: Semantic Cache
+c_15e1a6ad9801  code           758 tok  -C  Build It > Step 4: Rate Limiter
+c_9ecdf0e69f7d  code            30 tok  --  Build It > Step 5: Cost Tracker
+c_2d91c1d93861  code           790 tok  VC  Build It > Step 5: Cost Tracker
+c_f0ce124dfeb3  code           162 tok  --  Build It > Step 5: Cost Tracker
+c_4f8521244aff  code           298 tok  VC  Build It > Step 6: Model Router
+c_beb79b15bd9b  code           791 tok  VC  Build It > Step 7: Run the Demo
+c_ef1b78b6b97e  code           790 tok  V-  Build It > Step 7: Run the Demo
+c_495d2d47674f  code           509 tok  V-  Build It > Step 7: Run the Demo
+c_6423cd59e64b  code           237 tok  VC  Use It > Anthropic Prompt Caching
+c_68faad2ffd39  code           209 tok  VC  Use It > OpenAI Automatic Caching
+c_2cf646b76bf1  code           257 tok  VC  Use It > OpenAI Batch API
+c_643da73f76fb  code           304 tok  -C  Use It > Production Semantic Cache with Redis
+c_d0c78c9cd492  exercise       387 tok  V-  Exercises
+c_ee29585a6342  glossary       507 tok  V-  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 10, 'code': 15, 'exercise': 1, 'glossary': 1}
+
+=== p13-01: The Tool Interface — Why Agents Need Structured I/O (14 chunks) ===
+c_c62d4f1058e0  lesson_card    167 tok  --  Lesson card
+c_162d768395e8  problem        359 tok  V-  The Problem
+c_ca31f5ea53f5  concept        190 tok  --  The Concept > Step one: describe
+c_566fc5150daf  concept        190 tok  V-  The Concept > Step two: decide
+c_d9c12e1cf8cd  concept        201 tok  --  The Concept > Step three: execute
+c_1a77c2295b14  concept        103 tok  --  The Concept > Step four: observe
+c_d3755a24f556  concept        193 tok  --  The Concept > The trust split
+c_baf1f5268b16  concept        148 tok  V-  The Concept > Where the loop lives
+c_a00ecc6ab3a4  concept        261 tok  V-  The Concept > Why not just prompt the model to emit JSON?
+c_c3ac51d2c65b  concept        159 tok  V-  The Concept > Circuit breakers
+c_575ada597b34  concept        156 tok  --  The Concept > Where Phase 13 goes from here
+c_b5ce71d33ce3  code           208 tok  --  Use It
+c_93f61363f288  exercise       353 tok  V-  Exercises
+c_0836bbfeec21  glossary       311 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 9, 'code': 1, 'exercise': 1, 'glossary': 1}
+
+=== p13-02: Function Calling Deep Dive — OpenAI, Anthropic, Gemini (13 chunks) ===
+c_e84e172a0721  lesson_card    212 tok  V-  Lesson card
+c_e873d041ec1c  problem        426 tok  V-  The Problem
+c_c68f028e7128  concept        127 tok  --  The Concept > The common structure
+c_42ac994c97d8  concept        291 tok  V-  The Concept > Shape diffs, field by field
+c_590c4ce40540  concept        176 tok  V-  The Concept > Limits you will actually hit
+c_36c80a5e4dcf  concept        148 tok  V-  The Concept > `tool_choice` behavior
+c_f0d1fb06925d  concept        131 tok  V-  The Concept > Parallel calls
+c_daeab72274aa  concept        166 tok  V-  The Concept > Streaming
+c_6f666834bfd3  concept        161 tok  V-  The Concept > Errors and repair
+c_b3cf2eda42b7  concept        208 tok  -C  The Concept > The translator pattern
+c_d66ac1d14433  code           180 tok  V-  Use It
+c_d2f7c18ba0d5  exercise       315 tok  V-  Exercises
+c_6f4b3ef4d8ef  glossary       274 tok  V-  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 8, 'code': 1, 'exercise': 1, 'glossary': 1}
+
+=== p14-01: The Agent Loop: Observe, Think, Act (11 chunks) ===
+c_217473202bf1  lesson_card    205 tok  V-  Lesson card
+c_d91da4a127e9  problem        144 tok  --  The Problem
+c_368631ded07c  concept        216 tok  --  The Concept > ReAct: the canonical format
+c_d253e4e9dff0  concept        176 tok  --  The Concept > The 2026 shift: native reasoning
+c_7511e5e1accd  concept        228 tok  --  The Concept > The five ingredients
+c_0ec3022d65d3  concept        122 tok  V-  The Concept > Why this loop is everywhere
+c_70c5ba8677d8  concept        177 tok  --  The Concept > 2026 pitfalls
+c_cdde9f06b8c3  code           187 tok  --  Build It
+c_3154b64a3151  code           173 tok  V-  Use It
+c_a172992d52ff  exercise       208 tok  --  Exercises
+c_174965098082  glossary       247 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 5, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p14-06: Tool Use and Function Calling (11 chunks) ===
+c_4c4e01568f63  lesson_card    164 tok  --  Lesson card
+c_4c4a58e471a7  problem        125 tok  --  The Problem
+c_170cf73215cc  concept        184 tok  --  The Concept > Toolformer (Schick et al., NeurIPS 2023)
+c_4d2d7bbc82c4  concept        259 tok  V-  The Concept > Berkeley Function Calling Leaderboard V4 (Patil et al., ICML 2025)
+c_a4aa14ebe269  concept        131 tok  --  The Concept > Tool schema
+c_1d5b410aaa64  concept        166 tok  --  The Concept > Argument validation
+c_499a958af10f  concept        176 tok  --  The Concept > Parallel tool calls
+c_f009fb601a5a  code           139 tok  --  Build It
+c_7d8975ddcdf3  code            85 tok  V-  Use It
+c_4db36f75cb9f  exercise       167 tok  --  Exercises
+c_1cbb4cc93b86  glossary       254 tok  V-  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 5, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p14-02: ReWOO and Plan-and-Execute: Decoupled Planning (12 chunks) ===
+c_104c7e8ec2a0  lesson_card    178 tok  --  Lesson card
+c_b869bb851fe1  problem        186 tok  --  The Problem
+c_fe5754fd4061  concept        119 tok  --  The Concept > The three roles
+c_7719e68804e1  concept        205 tok  --  The Concept > Why 5x fewer tokens
+c_bd0905d37d3d  concept        102 tok  --  The Concept > Planner distillation
+c_602b50df8a42  concept        106 tok  --  The Concept > Plan-and-Execute (2023)
+c_84483338e816  concept        115 tok  --  The Concept > Plan-and-Act (Erdogan et al., arXiv:2503.09572, ICML 2025)
+c_0f3ffff45c3d  concept        171 tok  --  The Concept > When to pick which
+c_77e183491ab6  code           216 tok  --  Build It
+c_514bcb16e6c5  code           107 tok  --  Use It
+c_56e192944a85  exercise       185 tok  --  Exercises
+c_42b103145e53  glossary       247 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 6, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p14-07: Agent Memory — Virtual Context and Memory Paging (12 chunks) ===
+c_55fe03ee8318  lesson_card    175 tok  --  Lesson card
+c_25002be256fe  problem        200 tok  --  The Problem
+c_dbae79fb583c  concept        172 tok  --  The Concept > The OS analogy
+c_5949de739256  concept        112 tok  V-  The Concept > Two tiers
+c_647b373401f1  concept        196 tok  --  The Concept > The interrupt pattern
+c_d6e2497b691c  concept        134 tok  --  The Concept > Where the paper ends and production begins
+c_ec1a0fa8c68c  concept        166 tok  --  The Concept > Where this pattern goes wrong
+c_b62fc1704168  code           203 tok  --  Build It
+c_b4da73a52d1a  code           136 tok  V-  Use It
+c_173279278c7b  code           382 tok  --  Use It > The shape of agent memory
+c_f1e2d2a55ae2  exercise       238 tok  --  Exercises
+c_466412548a01  glossary       229 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 5, 'code': 3, 'exercise': 1, 'glossary': 1}
+
+=== p14-26: Failure Modes: Why Agents Break (9 chunks) ===
+c_4404e64c6a43  lesson_card    150 tok  --  Lesson card
+c_9b2b8b7db559  problem         62 tok  V-  The Problem
+c_4824ebdc77e4  concept        309 tok  --  The Concept > MASFT (Berkeley, arXiv:2503.13657)
+c_4c2672a27ed3  concept        205 tok  --  The Concept > The five industry-recurring modes
+c_e2163a81124d  concept        196 tok  --  The Concept > Mitigation: gates at every step
+c_c7b91b742eaa  code           121 tok  --  Build It
+c_47c9824ac9bb  code            58 tok  --  Use It
+c_8774fd9984dd  exercise       132 tok  V-  Exercises
+c_1eebeef2fe6a  glossary       203 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 3, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p11-17: Agent Framework Tradeoffs — Graph, Role, and Actor Orchestration (13 chunks) ===
+c_2542d4e873b0  lesson_card    161 tok  --  Lesson card
+c_87e611f968c5  problem        264 tok  --  The Problem
+c_26596f49d629  concept        339 tok  --  The Concept
+c_7fb2f8cdc112  concept        203 tok  --  The Concept > What "abstraction" actually means
+c_3f878974119d  concept        245 tok  --  The Concept > The state question
+c_413dbb4b7d82  concept        237 tok  --  The Concept > The branching question
+c_9527195ad2a9  concept        180 tok  --  The Concept > The observability question
+c_2cd76a9e74e1  concept        167 tok  --  The Concept > Cost and latency
+c_5218952e4b60  concept        156 tok  --  The Concept > Interoperability
+c_09b08537f15b  concept        315 tok  --  The Skill
+c_ee28f348c268  concept        237 tok  --  The Decision Matrix
+c_61ff7386975a  exercise       248 tok  --  Exercises
+c_0601d0d51866  glossary       274 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 9, 'exercise': 1, 'glossary': 1}
+
+=== p14-12: Anthropic's Workflow Patterns: Simple Over Complex (9 chunks) ===
+c_358b29ebc60c  lesson_card    163 tok  --  Lesson card
+c_58a9b73d2c34  problem         98 tok  --  The Problem
+c_e2e0ab7e3a32  concept        158 tok  --  The Concept > Workflows vs agents
+c_196a735fa5a6  concept        383 tok  --  The Concept > The five patterns
+c_b32c7ee38148  concept        108 tok  --  The Concept > The context-engineering companion
+c_47c1f14458d9  code           162 tok  --  Build It
+c_e1d96d7a7d76  code            85 tok  V-  Use It
+c_ce9fb9020b1c  exercise       181 tok  --  Exercises
+c_95d7ce71067b  glossary       213 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 3, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p13-05: Tool Schema Design — Naming, Descriptions, Parameter Constraints (13 chunks) ===
+c_87b5e57c228e  lesson_card    173 tok  --  Lesson card
+c_12e10cbef44a  problem        282 tok  --  The Problem
+c_73e43d4fbbf9  concept        194 tok  --  The Concept > Naming rules
+c_07d2f4f4a378  concept        184 tok  --  The Concept > Description pattern
+c_14f3fa620a9c  concept        175 tok  -C  The Concept > Atomic vs monolithic
+c_b5005b936159  concept        211 tok  --  The Concept > Parameter design
+c_640d97d77c91  concept        121 tok  --  The Concept > Error messages as teaching signals
+c_caa9d05b5295  concept        113 tok  --  The Concept > Versioning
+c_be9aabf8f23d  concept        127 tok  --  The Concept > Tool poisoning prevention
+c_9817048dac3d  concept        139 tok  --  The Concept > Benchmarks
+c_14932e499513  code           148 tok  --  Use It
+c_6b870f2ae14e  exercise       214 tok  --  Exercises
+c_5f7cfe9c6652  glossary       306 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 8, 'code': 1, 'exercise': 1, 'glossary': 1}
+
+=== p11-16: Agent State Machines — Graphs, Nodes, Checkpoints (15 chunks) ===
+c_b639dd6cc615  lesson_card    147 tok  --  Lesson card
+c_6481dc31760f  problem        364 tok  --  The Problem
+c_65f24c8870c4  concept        239 tok  --  The Concept
+c_6968b65e9bab  concept        327 tok  --  The Concept > The four superpowers
+c_686b18cb9f75  concept        137 tok  --  The Concept > Reducers are the point
+c_841fa5886331  concept        176 tok  --  The Concept > The ReAct graph in four nodes
+c_21d3dfb6fb55  concept        175 tok  --  The Concept > StateGraph vs Send (fanout)
+c_0ff5ba85c1d4  code           307 tok  -C  Build It > Step 1: state and nodes
+c_35c194f949c9  code           121 tok  -C  Build It > Step 2: run with a thread
+c_ab62b38fd9c6  code           197 tok  -C  Build It > Step 3: add a human-in-the-loop interrupt
+c_e24c6675e1d5  code           167 tok  -C  Build It > Step 4: time-travel for debugging
+c_6d9eccd5c4f0  code           114 tok  -C  Build It > Step 5: swap the checkpointer for production
+c_c6438812eeb8  concept        383 tok  --  The Skill
+c_0589230f045a  exercise       215 tok  --  Exercises
+c_d821b7e8d9f2  glossary       306 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 6, 'code': 5, 'exercise': 1, 'glossary': 1}
+
+=== p14-13: Stateful Graph Orchestration — Durable Execution and Checkpoints (10 chunks) ===
+c_0cc6cfb766f5  lesson_card    197 tok  --  Lesson card
+c_911bfcc9bf73  problem        119 tok  --  The Problem
+c_68389453d6c7  concept        136 tok  --  The Concept > The graph
+c_9f94579ae78a  concept        284 tok  --  The Concept > Durable execution
+c_2425a8a1f2bb  concept        131 tok  --  The Concept > Three topologies
+c_280e89f1c209  concept        143 tok  --  The Concept > Where this pattern goes wrong
+c_b31e986539a5  code           170 tok  --  Build It
+c_33e3df533bd9  code           132 tok  V-  Use It
+c_a36a2af20ce5  exercise       164 tok  --  Exercises
+c_fa37f71d93d3  glossary       211 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 4, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p15-15: Human-in-the-Loop: Propose-Then-Commit (12 chunks) ===
+c_71acf5e40daf  lesson_card    130 tok  --  Lesson card
+c_9d48ee9f1168  problem        255 tok  --  The Problem
+c_6dad3c014a8a  concept        223 tok  --  The Concept > The propose-then-commit state machine
+c_b1c8d14d1892  concept        144 tok  --  The Concept > The idempotency key
+c_3ca5b5221e48  concept        110 tok  --  The Concept > Durability: why approvals outlast processes
+c_009b5c2677a0  concept        211 tok  --  The Concept > Rubber-stamp approvals and the challenge-and-response mitigation
+c_b7c2532fb558  concept        138 tok  --  The Concept > What counts as consequential
+c_dac39f3b3034  concept        112 tok  --  The Concept > Post-action verification
+c_59c409d3490b  concept        102 tok  --  The Concept > EU AI Act Article 14
+c_9aaf4902945e  code           101 tok  --  Use It
+c_3dfcb0a3875a  exercise       230 tok  --  Exercises
+c_18993247fa14  glossary       219 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 7, 'code': 1, 'exercise': 1, 'glossary': 1}
+
+=== p14-28: Orchestration Patterns: Supervisor, Swarm, Hierarchical (9 chunks) ===
+c_ebcacb23e988  lesson_card    153 tok  --  Lesson card
+c_523947c7553a  problem         60 tok  --  The Problem
+c_60af8f5b8625  concept        349 tok  --  The Concept > Supervisor-worker
+c_140787fb1802  concept        116 tok  --  The Concept > Autonomous crews vs deterministic flows
+c_e93d40c8dfc1  concept        205 tok  --  The Concept > Anthropic's guidance
+c_c849ff6d050e  code           151 tok  --  Build It
+c_8442ce3732b2  code            76 tok  --  Use It
+c_0fb01082bd17  exercise       160 tok  --  Exercises
+c_24c0c174b64a  glossary       204 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 3, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p16-05: Supervisor / Orchestrator-Worker Pattern (12 chunks) ===
+c_50dc898ec532  lesson_card    159 tok  --  Lesson card
+c_7724402bcaa0  problem        227 tok  V-  Problem
+c_3543b6323cb0  concept        191 tok  --  Concept > The pattern
+c_c016b15d66d4  concept        147 tok  V-  Concept > Why it wins
+c_29391ec74cd6  concept        194 tok  --  Concept > Engineering lessons (Anthropic 2025)
+c_3ba0242d7b26  concept        113 tok  --  Concept > The graph-native turn
+c_7c08d08c6f2d  concept        153 tok  --  Concept > The failure modes
+c_0c8e516f8f8d  concept        125 tok  --  Concept > When supervisor is wrong
+c_859c38066103  code           205 tok  --  Build It
+c_f6b72136ba6f  code            76 tok  --  Use It
+c_ec6516dc7fac  exercise       257 tok  --  Exercises
+c_482f74920d88  glossary       292 tok  V-  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 6, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p16-08: Role Specialization — Planner, Critic, Executor, Verifier (12 chunks) ===
+c_667a4ffa2b35  lesson_card    132 tok  --  Lesson card
+c_3142dcac0ba8  problem        136 tok  --  Problem
+c_e62663ffd1c7  concept        206 tok  --  Concept > The four canonical roles
+c_056194097bbe  concept        141 tok  --  Concept > MetaGPT's SOP pattern
+c_7137f9b960c2  concept        120 tok  --  Concept > ChatDev's communicative dehallucination
+c_9f0d57ac0339  concept        128 tok  V-  Concept > Why verifier matters most
+c_da7347a947ed  concept        164 tok  --  Concept > Critic vs verifier
+c_802812f517d1  concept        103 tok  --  Concept > Framework mappings
+c_886414c51878  code           162 tok  --  Build It
+c_96a396b12222  code            65 tok  --  Use It
+c_ed3cf9e36d50  exercise       228 tok  --  Exercises
+c_5becbc1cfa46  glossary       301 tok  V-  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 6, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p14-24: Agent Observability: Langfuse, Phoenix, Opik (10 chunks) ===
+c_806d20af663f  lesson_card    175 tok  V-  Lesson card
+c_9ef4ff4745cc  problem         72 tok  --  The Problem
+c_29b08182471d  concept        117 tok  --  The Concept > Langfuse (MIT)
+c_109294468a9d  concept        115 tok  --  The Concept > Arize Phoenix (Elastic License 2.0)
+c_537f682547df  concept        238 tok  V-  The Concept > Comet Opik (Apache 2.0)
+c_9c5065d8c2e8  concept        104 tok  --  The Concept > Where this pattern goes wrong
+c_a200eb89414c  code           139 tok  --  Build It
+c_b09d1af905e8  code            83 tok  --  Use It
+c_79881e124dc6  exercise       136 tok  --  Exercises
+c_2f71ae4813b1  glossary       185 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 4, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p11-06: RAG (Retrieval-Augmented Generation) (16 chunks) ===
+c_0f3aec3673e0  lesson_card    176 tok  --  Lesson card
+c_00c160419d23  problem        327 tok  --  The Problem
+c_75cd25c832b6  concept        311 tok  --  The Concept > Why RAG Beats Fine-Tuning
+c_b062f751281c  concept        382 tok  V-  The Concept > Embedding Models
+c_c1264f97a177  concept        271 tok  -C  The Concept > Vector Similarity
+c_b4a0710a47f2  concept        408 tok  V-  The Concept > Chunking Strategies
+c_8f0c7840e10e  concept        301 tok  --  The Concept > Vector Databases
+c_98bb09c789c1  concept        152 tok  --  The Concept > Real Numbers
+c_a180a0ea12c9  code           376 tok  -C  Build It > Step 2: TF-IDF Embeddings
+c_20681466bcf0  code           158 tok  -C  Build It > Step 3: Cosine Similarity Search
+c_b6ad928de32f  code           163 tok  -C  Build It > Step 4: Prompt Construction
+c_b4a90e12f571  code           252 tok  -C  Build It > Step 5: The Complete RAG Pipeline
+c_463aea947336  code           219 tok  -C  Build It > Step 6: Generation (simulated)
+c_aade04956e9b  code           398 tok  VC  Use It
+c_c6114f68de2d  exercise       278 tok  --  Exercises
+c_3847b54df3e0  glossary       405 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 6, 'code': 6, 'exercise': 1, 'glossary': 1}
+
+=== p05-23: Chunking Strategies for RAG (13 chunks) ===
+c_6f9ea37f27aa  lesson_card    140 tok  --  Lesson card
+c_8789503343a3  problem        238 tok  V-  The Problem
+c_990033dfb0d1  concept        360 tok  V-  The Concept
+c_bd92bc455c34  concept        130 tok  --  The Concept > The rule that beats every default
+c_7df4b53dd904  code           275 tok  -C  Build It > Step 1: fixed and recursive chunking
+c_81ad23f47d9f  code           242 tok  -C  Build It > Step 2: semantic chunking
+c_63c5e14f62fe  code           267 tok  -C  Build It > Step 3: parent-document
+c_616e111e09e9  code           144 tok  -C  Build It > Step 4: contextual retrieval (Anthropic pattern)
+c_8fbe429c6f53  code           139 tok  -C  Build It > Step 5: evaluate
+c_df8ad0fe6923  concept        156 tok  --  Pitfalls
+c_a9d305e015f0  code           150 tok  --  Use It
+c_e8e6edbf2f9d  exercise       123 tok  --  Exercises
+c_2ec5b86198e7  glossary       212 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 3, 'code': 6, 'exercise': 1, 'glossary': 1}
+
+=== p05-22: Embedding Models — The 2026 Deep Dive (11 chunks) ===
+c_737c2ba634f2  lesson_card     81 tok  V-  Lesson card
+c_c1d0c46e30d5  problem        253 tok  V-  The Problem
+c_2b5391757e82  concept        336 tok  V-  The Concept
+c_2656945f4ad0  concept        190 tok  V-  The Concept > The MTEB leaderboard tells a partial story
+c_e7cafaa68d38  code           180 tok  -C  Build It > Step 1: baseline — dense embeddings with Sentence-BERT
+c_d50eb22a8090  code           119 tok  -C  Build It > Step 2: Matryoshka truncation
+c_b5061ab12aca  code           337 tok  -C  Build It > Step 3: BGE-M3 multi-functionality
+c_c9b4258b10d2  concept        189 tok  --  Pitfalls
+c_cee657a56674  code           180 tok  --  Use It
+c_9d73e8b532d0  exercise       130 tok  --  Exercises
+c_2bb76faf17ff  glossary       213 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 3, 'code': 4, 'exercise': 1, 'glossary': 1}
+
+=== p19-64: Chunking Strategies, Compared (13 chunks) ===
+c_8c5708eada08  lesson_card    215 tok  --  Lesson card
+c_fbb2f705823e  problem        283 tok  --  The Problem
+c_342e57fbd5d0  concept        156 tok  --  The Concept > Fixed-window
+c_90ee892a30be  concept        103 tok  --  The Concept > Recursive split
+c_61c1ace9b259  concept         99 tok  --  The Concept > Semantic clustering
+c_c4761c6bbe10  concept         99 tok  --  The Concept > Structural markdown headers
+c_eadcc432ce5a  concept        123 tok  --  The Concept > How recall@k measures the boundary choice
+c_960f4923da58  code           286 tok  -C  Build It
+c_a31b2d25e3ec  concept        225 tok  --  Failure modes the table will not hide
+c_b487f03a19b0  concept        160 tok  --  Choosing a default without running the benchmark
+c_4e639c4182eb  code            90 tok  --  Use It
+c_a4425520c5d2  exercise       172 tok  --  Exercises
+c_7c1bb7ebe6cc  glossary       183 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 7, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p05-14: Information Retrieval and Search (12 chunks) ===
+c_1e64a7218b33  lesson_card    111 tok  --  Lesson card
+c_ca47b1e92e87  problem        168 tok  --  The Problem
+c_a1930761dd14  concept        336 tok  --  The Concept
+c_8fe0bfdcaac4  code           452 tok  -C  Build It > Step 1: BM25 from scratch
+c_fea9c9214b5b  code           229 tok  -C  Build It > Step 2: dense retrieval with a bi-encoder
+c_be9d25b6d98d  code           160 tok  -C  Build It > Step 3: Reciprocal Rank Fusion
+c_e6b4d3e52771  code           258 tok  -C  Build It > Step 4: hybrid search + rerank
+c_fa80476ca9dd  code           191 tok  --  Build It > Step 5: evaluation
+c_0112bb004071  code           163 tok  --  Use It
+c_314d86e82608  code           481 tok  V-  Use It > The hard-won lessons from 2026 production RAG
+c_dcba3bf12a77  exercise       146 tok  --  Exercises
+c_2e1dbd0536e5  glossary       169 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 1, 'code': 7, 'exercise': 1, 'glossary': 1}
+
+=== p11-07: Advanced RAG (Chunking, Reranking, Hybrid Search) (19 chunks) ===
+c_e6d0dc376fe2  lesson_card    191 tok  --  Lesson card
+c_399a66fc274c  problem        421 tok  --  The Problem
+c_66dcac12b3a4  concept        358 tok  --  The Concept > Hybrid Search: Semantic + Keyword
+c_a667007372c0  concept        233 tok  --  The Concept > Reciprocal Rank Fusion (RRF)
+c_8d84db74838f  concept        386 tok  --  The Concept > Reranking
+c_4904ddbfcec4  concept        374 tok  --  The Concept > Query Transformation
+c_984cd5b4e94c  concept        176 tok  --  The Concept > Parent-Child Chunking
+c_582e89aee9e5  concept        192 tok  --  The Concept > Metadata Filtering
+c_532f44b86357  concept        258 tok  --  The Concept > Evaluation
+c_aea3b3a01bfa  code           441 tok  -C  Build It > Step 1: BM25 Implementation
+c_93ea686a3c71  code           119 tok  -C  Build It > Step 2: Reciprocal Rank Fusion
+c_2fc9eab7667d  code           123 tok  -C  Build It > Step 3: Hybrid Search Pipeline
+c_7d6d986955ec  code           414 tok  -C  Build It > Step 4: Simple Reranker
+c_d3f62c095bf8  code           386 tok  -C  Build It > Step 5: HyDE (Hypothetical Document Embeddings)
+c_65887ee27f5e  code           236 tok  -C  Build It > Step 6: Parent-Child Chunking
+c_3de59815024f  code           467 tok  -C  Build It > Step 7: Faithfulness Evaluation
+c_39378f3cada0  code           474 tok  VC  Use It
+c_77b75eb3aadb  exercise       327 tok  --  Exercises
+c_fe361ab3839e  glossary       447 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 7, 'code': 8, 'exercise': 1, 'glossary': 1}
+
+=== p19-65: Hybrid Retrieval with BM25 and Dense Embeddings (12 chunks) ===
+c_51f20c13d3ef  lesson_card    182 tok  --  Lesson card
+c_247426bc8c41  problem        253 tok  --  The Problem
+c_48c01aedd7f5  concept        293 tok  --  The Concept > BM25 in one paragraph
+c_df4ad95cb1a0  concept        163 tok  --  The Concept > Dense retrieval in one paragraph
+c_be384e02112e  concept        236 tok  --  The Concept > Reciprocal rank fusion, the published formula
+c_0c6b9e166b68  concept        176 tok  --  The Concept > Why fusion beats score-weighted interpolation
+c_5793fffa392d  code           257 tok  -C  Build It
+c_0b9bb5e9ed39  concept        197 tok  --  Tuning the knobs
+c_94655c4b268c  concept        255 tok  --  Failure modes the demo will hide
+c_16f0099186fe  code           118 tok  --  Use It
+c_489d5711fcd2  exercise       154 tok  --  Exercises
+c_2d745e1bdc87  glossary       184 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 6, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p19-66: Cross-Encoder Reranker (10 chunks) ===
+c_08676331bd9b  lesson_card    185 tok  --  Lesson card
+c_a68493547086  problem        385 tok  --  The Problem
+c_2b2c984e131a  concept        173 tok  --  The Concept > The cross-encoder's input shape
+c_d47abf065617  concept        202 tok  --  The Concept > Why this lesson trains a tiny one
+c_9a56a8294f27  concept        209 tok  --  The Concept > Latency vs quality
+c_a0383224a950  code           296 tok  -C  Build It
+c_4e183debc841  concept        261 tok  --  Failure modes the demo will hide
+c_2e9d3bd8e335  code           121 tok  --  Use It
+c_e518a6fa1106  exercise       165 tok  --  Exercises
+c_4a7fdfc5cffa  glossary       158 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 4, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p19-67: Query Rewriting: HyDE, Multi-Query, and Decomposition (11 chunks) ===
+c_561b4d4d7af5  lesson_card    199 tok  --  Lesson card
+c_2fdb43899178  problem        443 tok  --  The Problem
+c_bbd02c306b82  concept        255 tok  --  The Concept > HyDE in detail
+c_6b9fcbaa08f0  concept        175 tok  --  The Concept > Multi-query expansion in detail
+c_c896bf3c128d  concept        279 tok  --  The Concept > Decomposition in detail
+c_629ec2843d30  concept        153 tok  --  The Mock LLM
+c_63ceacf71b96  code           299 tok  -C  Build It
+c_6ecb813b7144  concept        299 tok  --  Failure modes the demo will hide
+c_2e3645bf6802  code           124 tok  --  Use It
+c_310f683839b0  exercise       181 tok  --  Exercises
+c_45e6c5b62d4e  glossary       167 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 5, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p19-69: End-to-End RAG System (10 chunks) ===
+c_c87a2041e04a  lesson_card    170 tok  --  Lesson card
+c_814e6f02cd2c  problem        211 tok  --  The Problem
+c_afab75a96cef  concept        200 tok  --  The Concept > Wiring choices
+c_ea36893c2d02  concept        276 tok  --  The Concept > Answer generator with citations
+c_822dabefa910  concept        155 tok  --  The Concept > The self-terminating demo
+c_4b2257adec73  code           272 tok  -C  Build It
+c_2d6df22e804c  concept        296 tok  --  Failure modes the demo will hide
+c_f2c9085af0a3  code           124 tok  --  Use It
+c_d7b3f9c31e8d  exercise       170 tok  --  Exercises
+c_f4cf42aea819  glossary       157 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 4, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p19-68: RAG Evaluation: Precision, Recall, MRR, nDCG, Faithfulness, Answer Relevance (15 chunks) ===
+c_72dccbbe1ff0  lesson_card    190 tok  --  Lesson card
+c_9adb837faa52  problem        263 tok  --  The Problem
+c_d11da402043a  concept        107 tok  --  The Concept > Precision@k
+c_8cf441c69fe5  concept        133 tok  --  The Concept > Recall@k
+c_d622eb8d744b  concept        136 tok  --  The Concept > MRR (Mean Reciprocal Rank)
+c_7f09329237da  concept        146 tok  --  The Concept > nDCG@k
+c_7ba6b8e94876  concept        209 tok  --  The Concept > Faithfulness
+c_953152c89648  concept        163 tok  --  The Concept > Answer relevance
+c_00c8f48bbae0  concept        188 tok  -C  The fixture qrels
+c_cb5664484715  code           320 tok  -C  Build It
+c_fd170352174e  concept        202 tok  --  Reading the metrics to diagnose failures
+c_9e5d30289735  concept        226 tok  V-  Failure modes the demo will hide
+c_6b6a1715b09b  code           123 tok  --  Use It
+c_1a8d77db53c3  exercise       156 tok  --  Exercises
+c_3d0e0bcb5192  glossary       195 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 9, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p05-27: LLM Evaluation — RAGAS, DeepEval, G-Eval (11 chunks) ===
+c_9532c362f020  lesson_card     84 tok  V-  Lesson card
+c_277b35aaf7ed  problem        257 tok  V-  The Problem
+c_9fbe2b6d5f93  concept        447 tok  V-  The Concept
+c_865cc7d3110b  code           312 tok  VC  Build It > Step 1: faithfulness with NLI (RAGAS-style)
+c_1058e7b4dcb3  code           234 tok  -C  Build It > Step 2: answer relevance
+c_3a3ebf222924  code           263 tok  -C  Build It > Step 3: G-Eval custom metric
+c_a48a96262acd  code           214 tok  -C  Build It > Step 4: CI gate
+c_dd3703e7f267  concept        210 tok  V-  Pitfalls
+c_6ff60e42850b  code           145 tok  --  Use It
+c_31f188167eb8  exercise       119 tok  V-  Exercises
+c_1a1020523a5e  glossary       214 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 2, 'code': 5, 'exercise': 1, 'glossary': 1}
+
+=== p13-06: MCP Fundamentals: Stateless Requests and JSON-RPC (11 chunks) ===
+c_0ff270747cbf  lesson_card    165 tok  --  Lesson card
+c_02e288499e1c  problem        229 tok  --  The Problem
+c_71106725566e  concept        303 tok  --  The Concept > Server primitives
+c_9c056d02a759  concept        201 tok  -C  The Concept > Required request metadata
+c_9741b0752514  concept        228 tok  -C  The Concept > Complete results and server identity
+c_bb8e7014be60  concept        190 tok  -C  The Concept > Discovery without a handshake
+c_edf87e2dce6f  concept        343 tok  --  The Concept > One request lifecycle
+c_f014be9991b9  concept        360 tok  --  The Concept > Explicit legacy compatibility
+c_7d27a1ec3180  code           127 tok  -C  Use It
+c_9aee4c4b14d6  exercise       179 tok  --  Exercises
+c_f07d389e06f6  glossary       205 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 6, 'code': 1, 'exercise': 1, 'glossary': 1}
+
+=== p13-07: Building an MCP Server: Stateless Python and TypeScript (13 chunks) ===
+c_9f4b757e9dd6  lesson_card    163 tok  --  Lesson card
+c_6f5a8edea5a0  problem        205 tok  --  The Problem
+c_315e89eea000  concept        159 tok  -C  The Concept > The modern dispatch loop
+c_c05ddff7b7f1  concept        184 tok  -C  The Concept > Request validation
+c_2e48ef14e5d1  concept        216 tok  -C  The Concept > Mandatory discovery
+c_06523a1d4b04  concept        179 tok  --  The Concept > Tools
+c_ec2128c550e3  concept        202 tok  --  The Concept > Resources
+c_efed6f69015f  concept        117 tok  -C  The Concept > Every successful result is typed
+c_2a796942003c  concept        134 tok  --  The Concept > No server-initiated requests
+c_438dc845084a  concept        139 tok  --  The Concept > Explicit legacy compatibility
+c_bb1b9581f2da  code           118 tok  -C  Use It
+c_eca78afd17a0  exercise       153 tok  --  Exercises
+c_0bdee3e0369a  glossary       195 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 8, 'code': 1, 'exercise': 1, 'glossary': 1}
+
+=== p13-10: MCP Resources and Prompts: Addressable Context for Stateless Servers (15 chunks) ===
+c_88ca977800dc  lesson_card    163 tok  --  Lesson card
+c_93b85a72ea8b  concept        284 tok  --  Start With the Consumer
+c_681c80c4499c  concept        448 tok  -C  The 2026-07-28 Stateless Envelope
+c_b3b84f9fb86f  concept        451 tok  -C  Resources Are Stable URI Contracts
+c_9954fe1dd836  concept        251 tok  --  Resources Are Stable URI Contracts > Resource templates
+c_fdd158e901e9  concept        321 tok  -C  Prompts Are User-Controlled Templates
+c_edc51fe341db  concept        297 tok  --  Cache Hints Are Part of Correctness
+c_e169c478b80e  concept        604 tok  -C  Subscriptions Use a Client-Opened Response Stream
+c_3c642296f9b8  exercise       145 tok  --  Interactive Lab
+c_7a4f2b7dbaac  exercise       238 tok  -C  Practice Lab
+c_c4132813ecf0  other          105 tok  --  Shipped Artifact
+c_27a79b6a15a4  exercise        87 tok  -C  Verify It
+c_594054549968  other          120 tok  --  Capstone Connection
+c_6705b5a92c76  exercise       178 tok  --  Exercises
+c_2aeed2377a5d  glossary       248 tok  --  Key Terms
+types: {'lesson_card': 1, 'concept': 7, 'exercise': 4, 'other': 2, 'glossary': 1}
+
+=== p13-08: Building an MCP Client: Discovery, Routing, and Dual-Era Fallback (16 chunks) ===
+c_29232182f9b4  lesson_card    202 tok  --  Lesson card
+c_59e70f7232c8  problem        253 tok  --  The Problem
+c_f40a1d8d3f8d  concept        135 tok  --  The Concept > A peer, not a protocol session
+c_d0618ac237a1  concept        184 tok  -C  The Concept > Build every modern request from scratch
+c_7b0a03ab8664  concept        136 tok  --  The Concept > Modern discovery
+c_c8187b27f615  concept        335 tok  --  The Concept > The stdio compatibility probe
+c_b3bff69d43c1  concept        358 tok  -C  The Concept > Allowlisting is operator intent, not evidence
+c_41db73ee67f8  concept        193 tok  --  The Concept > Legacy is a compatibility branch
+c_a86837dd3e00  concept        166 tok  --  The Concept > Discovering and caching tools
+c_9c4586c2b8c0  concept        156 tok  --  The Concept > Collision-safe namespace merge
+c_913ec86b9875  concept        143 tok  -C  The Concept > Routing a call
+c_49a393d124d9  concept        128 tok  --  The Concept > Notifications and subscriptions
+c_ecbbca70a6d1  concept        117 tok  --  The Concept > No server-initiated requests
+c_ae5490d05963  code           261 tok  -C  Use It
+c_5b234ed75318  exercise       177 tok  --  Exercises
+c_d61133e39cc8  glossary       246 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 11, 'code': 1, 'exercise': 1, 'glossary': 1}
+
+=== p13-09: MCP Transports: stdio and Stateless Streamable HTTP (14 chunks) ===
+c_4ea165583e90  lesson_card    173 tok  --  Lesson card
+c_2d2514091d84  problem        203 tok  --  The Problem
+c_b27fe1d83eaa  concept        164 tok  --  The Concept > stdio
+c_5efd484c261a  concept        184 tok  -C  The Concept > Streamable HTTP in 2026-07-28
+c_926f0f459fb6  concept        155 tok  --  The Concept > POST-only means POST-only
+c_717a70a782aa  concept        174 tok  --  The Concept > Origin validation
+c_3c00bfc918c0  concept        328 tok  -C  The Concept > Required HTTP metadata headers
+c_1e18b97bac67  concept        154 tok  -C  The Concept > Request-scoped SSE
+c_72e5d2b622e0  concept        305 tok  -C  The Concept > Long-lived changes use subscriptions/listen
+c_8968ed8432d6  concept        455 tok  --  The Concept > Explicit application state
+c_fbe3fb80c816  concept        200 tok  --  The Concept > HTTP dual-era compatibility
+c_fa04affb3268  code           233 tok  -C  Use It
+c_fefbb2145b9a  exercise       166 tok  --  Exercises
+c_f69654c78e9b  glossary       203 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 9, 'code': 1, 'exercise': 1, 'glossary': 1}
+
+=== p13-15: MCP Security: Poisoned Metadata, Routing, and MRTR State (17 chunks) ===
+c_6b792ae3fc61  lesson_card    182 tok  --  Lesson card
+c_5dd895232e5d  problem        204 tok  --  The Problem
+c_18def4248103  concept        320 tok  --  The Concept > Seven attack surfaces worth checking
+c_4e9dafe8b7ac  concept        210 tok  -C  The Concept > The current request envelope is evidence, not identity
+c_69431bf2744c  concept        308 tok  -C  The Concept > Validate routing before policy
+c_e7599ca10bd4  concept        216 tok  -C  The Concept > Pin the whole descriptor
+c_ae735b632b08  concept        208 tok  -C  The Concept > Static scanning is a tripwire
+c_474f440bcfaa  concept        147 tok  --  The Concept > Capabilities are compatibility declarations
+c_a54ceb95c1a7  concept        722 tok  -C  The Concept > Protect stateless MRTR confirmation
+c_44bcb66fd63a  concept        107 tok  --  The Concept > Rule of two for high-risk calls
+c_7bda87d61366  concept        475 tok  --  The Concept > Reduce authority before execution
+c_567786215cd4  concept        126 tok  --  The Concept > Current and legacy interaction paths
+c_428988baee48  concept        109 tok  --  The Concept > Stateless transport checks
+c_d83a0de63f57  code           274 tok  -C  Build It
+c_d1b560f8cb90  code           114 tok  --  Use It
+c_6426f3c0670b  exercise       206 tok  --  Exercises
+c_58a49f97530e  glossary       220 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 11, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p14-30: Eval-Driven Agent Development (9 chunks) ===
+c_6cfc80c7cbea  lesson_card    166 tok  --  Lesson card
+c_37712eb64288  problem         88 tok  --  The Problem
+c_91e85532b1fe  concept        360 tok  V-  The Concept > Three evaluation layers
+c_6c067dcce04f  concept        352 tok  V-  The Concept > Tying Phase 14 together
+c_fee031c0774f  concept        120 tok  --  The Concept > Where eval-driven development fails
+c_ce34a4878263  code           109 tok  --  Build It
+c_e4b3bea162de  code            58 tok  --  Use It
+c_8b720214ab5b  exercise       129 tok  V-  Exercises
+c_d6750756dfa1  glossary       185 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 3, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p14-27: Prompt Injection and the PVE Defense (10 chunks) ===
+c_085ea75f1993  lesson_card    174 tok  --  Lesson card
+c_d790b7802956  problem        111 tok  --  The Problem
+c_34dacdfb6c21  concept        252 tok  V-  The Concept > Greshake et al., AISec 2023 (arXiv:2302.12173)
+c_4074b90e1c50  concept        208 tok  V-  The Concept > The 2026 defense doctrine
+c_81ebb2fae2c6  concept        162 tok  --  The Concept > PVE: Prompt-Validator-Executor
+c_4acd3807a4a4  concept        145 tok  --  The Concept > Where defenses fail
+c_4c6d4e9d382b  code           129 tok  --  Build It
+c_970aa786cdd6  code           102 tok  V-  Use It
+c_5ccaa69051fc  exercise       179 tok  --  Exercises
+c_68234f48ab15  glossary       204 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 4, 'code': 2, 'exercise': 1, 'glossary': 1}
+
+=== p11-10: Evaluation & Testing LLM Applications (28 chunks) ===
+c_923869ad45a5  lesson_card    175 tok  --  Lesson card
+c_506a444e29be  problem        269 tok  V-  The Problem
+c_6ac0120a91ed  concept        537 tok  V-  The Concept > The Eval Taxonomy
+c_d651fd1e6277  concept        255 tok  V-  The Concept > LLM-as-Judge: The Workhorse
+c_1ceb03ea2f9f  concept        348 tok  V-  The Concept > Rubric Design
+c_da3d6b42f549  concept        203 tok  --  The Concept > The Eval Pipeline
+c_40afc72bec21  concept        181 tok  --  The Concept > Eval Datasets: The Foundation
+c_c1eb64812f09  concept        220 tok  V-  The Concept > Sample Size and Confidence
+c_f9c3381d562e  concept        130 tok  --  The Concept > Regression Testing
+c_4578e4e22d02  concept        189 tok  V-  The Concept > Cost of Evals
+c_581139f87941  concept        243 tok  V-  The Concept > Anti-Patterns
+c_e7a377d7716e  concept        207 tok  --  The Concept > Real Tools
+c_0d69d30d049a  code           290 tok  -C  Build It > Step 1: Define the Eval Data Structures
+c_cc80103b8623  code            57 tok  V-  Build It > Step 2: Build the LLM-as-Judge Scorer
+c_fe13c6a33c40  code           791 tok  -C  Build It > Step 2: Build the LLM-as-Judge Scorer
+c_4f723268eff0  code           235 tok  --  Build It > Step 2: Build the LLM-as-Judge Scorer
+c_533fe927d08d  code           317 tok  -C  Build It > Step 3: Build Automated Metrics
+c_18d464d36d61  code           346 tok  -C  Build It > Step 4: Build the Confidence Interval Calculator
+c_4058392cba7d  code           795 tok  VC  Build It > Step 5: Build the Eval Runner and Comparison Report
+c_df8918cd8899  code           796 tok  --  Build It > Step 5: Build the Eval Runner and Comparison Report
+c_bf7431db73d9  code           518 tok  --  Build It > Step 5: Build the Eval Runner and Comparison Report
+c_3f8db362edae  code           797 tok  VC  Build It > Step 6: Run the Demo
+c_04ccf6015de1  code            86 tok  V-  Build It > Step 6: Run the Demo
+c_65b9f3742ac9  code           250 tok  VC  Use It > promptfoo Integration
+c_1959f8e78519  code           210 tok  -C  Use It > DeepEval Integration
+c_cfe9e9106cf9  code           192 tok  -C  Use It > CI/CD Integration Pattern
+c_a5390eb55801  exercise       425 tok  --  Exercises
+c_24ddbd05d91d  glossary       402 tok  V-  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 10, 'code': 14, 'exercise': 1, 'glossary': 1}
+
+=== p00-07: Docker for AI (15 chunks) ===
+c_3d3d296ede69  lesson_card    137 tok  --  Lesson card
+c_f85e574f688b  problem        131 tok  --  The Problem
+c_b9e5c3577705  concept        239 tok  --  The Concept > Why AI projects need Docker more than most
+c_fc75419962ad  concept        109 tok  --  The Concept > Key vocabulary
+c_b9f108887d79  concept        107 tok  --  The Concept > Common container patterns in AI
+c_72064112ef7a  code           341 tok  -C  Build It > Step 2: Install NVIDIA Container Toolkit (Linux with NVIDIA GPU)
+c_2be1b99ebd17  code           164 tok  --  Build It > Step 3: Understand base images
+c_9ff9f4cbbb9c  code           777 tok  -C  Build It > Step 4: Write a Dockerfile for AI development
+c_74de2b918688  code           150 tok  VC  Build It > Step 5: Volume mounts for data and models
+c_640a8ec711b7  code           363 tok  -C  Build It > Step 6: Docker Compose for multi-service AI apps
+c_067cfae47357  code           119 tok  -C  Build It > Step 7: Useful Docker commands for AI work
+c_cd3ac515b9cf  code           156 tok  --  Use It
+c_3bb67ad3bf41  exercise       123 tok  --  Exercises
+c_88a4eeedb702  exercise       287 tok  --  Exercises > Hints
+c_56bb294b4299  glossary       185 tok  --  Key Terms
+types: {'lesson_card': 1, 'problem': 1, 'concept': 3, 'code': 7, 'exercise': 2, 'glossary': 1}

@@ -21,13 +21,6 @@ htmlcov/
 .env.*
 !.env.example
 
-# ---------- Generated data (rebuilt by the ingestion script) ----------
-data/
-*.db
-*.sqlite
-*.sqlite3
-chroma/
-
 # ---------- Logs ----------
 *.log
 logs/

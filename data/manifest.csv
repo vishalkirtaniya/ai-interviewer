@@ -1,0 +1,47 @@
+lesson_id,phase,lesson_no,level,topics,path,include,title
+p00-04,0,4,junior,api setup;tokens;first llm call,corpus/p00-04/en.md,yes,APIs & Keys
+p11-01,11,1,junior,prompt engineering,corpus/p11-01/en.md,yes,Prompt Engineering
+p11-02,11,2,junior,few-shot and chain-of-thought,corpus/p11-02/en.md,yes,"Few-Shot, CoT, Tree-of-Thought"
+p11-03,11,3,junior,structured outputs,corpus/p11-03/en.md,yes,Structured Outputs
+p11-04,11,4,junior,embeddings,corpus/p11-04/en.md,yes,Embeddings & Vector Representations
+p11-05,11,5,junior,context engineering and memory,corpus/p11-05/en.md,yes,Context Engineering
+p11-11,11,11,junior,project 1 day: streaming + polish,corpus/p11-11/en.md,yes,"Caching, Rate Limiting & Cost (optional)"
+p13-01,13,1,junior,the tool interface,corpus/p13-01/en.md,yes,The Tool Interface
+p13-02,13,2,junior,function calling deep dive,corpus/p13-02/en.md,yes,Function Calling Deep Dive
+p14-01,14,1,junior,the agent loop (react),corpus/p14-01/en.md,yes,The Agent Loop
+p14-06,14,6,junior,tool use with real tools,corpus/p14-06/en.md,yes,Tool Use and Function Calling
+p14-02,14,2,junior,planning,corpus/p14-02/en.md,yes,ReWOO and Plan-and-Execute
+p14-07,14,7,junior,agent memory,corpus/p14-07/en.md,yes,Agent Memory: Virtual Context and Paging
+p14-26,14,26,junior,project 2 day: failure modes + guardrails,corpus/p14-26/en.md,yes,Failure Modes: Why Agents Break
+p11-17,11,17,junior,why frameworks + first langchain chain,corpus/p11-17/en.md,yes,Agent Framework Tradeoffs
+p14-12,14,12,junior,workflow patterns,corpus/p14-12/en.md,yes,Anthropic's Workflow Patterns
+p13-05,13,5,junior,tools in langchain,corpus/p13-05/en.md,yes,Tool Schema Design
+p11-16,11,16,junior,langgraph: state;nodes;edges,corpus/p11-16/en.md,yes,"Agent State Machines: Graphs, Nodes, Checkpoints"
+p14-13,14,13,junior,langgraph: conditional routing + loops;checkpointing and durable state,corpus/p14-13/en.md,yes,Stateful Graph Orchestration (part 1)
+p15-15,15,15,junior,human-in-the-loop,corpus/p15-15/en.md,yes,Human-in-the-Loop: Propose-Then-Commit
+p14-28,14,28,junior,supervisor pattern,corpus/p14-28/en.md,yes,Orchestration Patterns
+p16-05,16,5,junior,orchestrator-worker details,corpus/p16-05/en.md,yes,Supervisor / Orchestrator-Worker Pattern
+p16-08,16,8,junior,role specialisation,corpus/p16-08/en.md,yes,Role Specialization: Planner / Critic / Executor / Verifier
+p14-24,14,24,junior,observability,corpus/p14-24/en.md,yes,"Agent Observability: Langfuse, Phoenix, Opik"
+p11-06,11,6,junior,rag pipeline end to end;retrieval + citations,corpus/p11-06/en.md,yes,RAG: Retrieval-Augmented Generation
+p05-23,5,23,junior,chunking strategies,corpus/p05-23/en.md,yes,Chunking Strategies for RAG
+p05-22,5,22,junior,embedding models + vector db,corpus/p05-22/en.md,yes,Embedding Models Deep Dive
+p19-64,19,64,junior,ingestion pipeline,corpus/p19-64/en.md,yes,"Chunking Strategies, Compared"
+p05-14,5,14,junior,build your eval set,corpus/p05-14/en.md,yes,Information Retrieval & Search
+p11-07,11,7,junior,advanced rag map,corpus/p11-07/en.md,yes,"Advanced RAG: Chunking, Reranking"
+p19-65,19,65,junior,hybrid search,corpus/p19-65/en.md,yes,Hybrid Retrieval: BM25 + Dense
+p19-66,19,66,junior,reranking,corpus/p19-66/en.md,yes,Cross-Encoder Reranker
+p19-67,19,67,junior,query rewriting,corpus/p19-67/en.md,yes,"Query Rewriting: HyDE, Multi-Query, Decomposition"
+p19-69,19,69,junior,agentic rag,corpus/p19-69/en.md,yes,End-to-End RAG System (reference)
+p19-68,19,68,junior,rag evaluation metrics,corpus/p19-68/en.md,yes,"RAG Evaluation: Precision, Recall, MRR, nDCG, Faithfulness"
+p05-27,5,27,junior,project 4 day: ragas + results,corpus/p05-27/en.md,yes,"LLM Evaluation: RAGAS, DeepEval, G-Eval"
+p13-06,13,6,junior,mcp fundamentals,corpus/p13-06/en.md,yes,MCP Fundamentals
+p13-07,13,7,junior,build an mcp server (1),corpus/p13-07/en.md,yes,Building an MCP Server
+p13-10,13,10,junior,build an mcp server (2),corpus/p13-10/en.md,yes,MCP Resources and Prompts
+p13-08,13,8,junior,mcp client,corpus/p13-08/en.md,yes,Building an MCP Client
+p13-09,13,9,junior,transports + agent integration,corpus/p13-09/en.md,yes,MCP Transports
+p13-15,13,15,junior,mcp security,corpus/p13-15/en.md,yes,"MCP Security: Poisoned Metadata, Routing"
+p14-30,14,30,junior,capstone design + eval-first,corpus/p14-30/en.md,yes,Eval-Driven Agent Development
+p14-27,14,27,junior,security + guardrails,corpus/p14-27/en.md,yes,Prompt Injection and the PVE Defense
+p11-10,11,10,junior,evals in ci + logging,corpus/p11-10/en.md,yes,Evaluation & Testing LLM Applications
+p00-07,0,7,junior,deploy,corpus/p00-07/en.md,yes,Docker for AI

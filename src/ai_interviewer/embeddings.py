@@ -10,6 +10,10 @@ from ai_interviewer.config import settings
 RETRYABLE = {429, 500, 502, 503, 504}  # temporary problems worth retrying
 
 
+class ContentRejectedError(RuntimeError):
+    pass
+
+
 class EmbeddingHTTPError(Exception):
     def __init__(self, code: int, detail: str):
         super().__init__(f"HTTP {code}: {detail}")
@@ -57,6 +61,10 @@ class OpenRouterEmbeddings(Embeddings):
                 data = self._post(payload)
                 break
             except EmbeddingHTTPError as exc:
+                if exc.code == 422:
+                    raise ContentRejectedError(
+                        f"input rejected: {exc}"
+                    ) from exc  # let the caller split the batch
                 if exc.code not in RETRYABLE or attempt == self.max_retries:
                     raise RuntimeError(f"embeddings request failed: {exc}") from exc
             except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
@@ -81,3 +89,26 @@ class OpenRouterEmbeddings(Embeddings):
 
     def embed_query(self, text: str) -> list[float]:
         return self.embed_documents([text])[0]
+
+    def _embed_or_split(
+        self, texts: list[str]
+    ) -> list[list[float] | None]:  # embed a batch, isolating rejected texts
+        try:  # try the whole group first
+            return list(self._request(texts))  # all good
+        except ContentRejectedError:  # something in the group was refused
+            if len(texts) == 1:  # found the culprit
+                return [None]  # no vector for this text
+            mid = len(texts) // 2  # split the group in half
+            return self._embed_or_split(texts[:mid]) + self._embed_or_split(
+                texts[mid:]
+            )  # and try each half
+
+    def embed_documents_tolerant(
+        self, texts: list[str]
+    ) -> list[list[float] | None]:  # like embed_documents, but rejected texts give None
+        vectors: list[list[float] | None] = []  # results in order
+        for start in range(0, len(texts), self.batch_size):  # one batch at a time
+            vectors.extend(
+                self._embed_or_split(texts[start : start + self.batch_size])
+            )  # embed, splitting if needed
+        return vectors  # same order as the input

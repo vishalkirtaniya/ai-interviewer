@@ -104,3 +104,61 @@ def test_wrong_count_rejected():  # the server dropped an item
 
     with pytest.raises(ValueError, match="asked for 2"):  # specific message
         make(short).embed_documents(["a", "b"])  # two texts sent
+
+
+def selective_post_factory(
+    bad_word, calls
+):  # a fake server that refuses any request containing bad_word
+    good = fake_post_factory()  # the normal behaviour
+
+    def post(payload):  # replaces the real HTTP call
+        calls.append(len(payload["input"]))  # record the request size
+        if any(bad_word in t for t in payload["input"]):  # the screening trips
+            raise EmbeddingHTTPError(
+                422, "input rejected by content safety screening"
+            )  # like the real server
+        return good(payload)  # otherwise fine
+
+    return post
+
+
+def test_rejected_input_is_not_retried_and_raises_specific_error():  # a refusal is final for that text
+    from ai_interviewer.embeddings import ContentRejectedError  # the new error type
+
+    calls = []  # request sizes
+    with pytest.raises(ContentRejectedError):  # strict method still raises
+        make(selective_post_factory("BAD", calls)).embed_documents(
+            ["fine", "BAD text"]
+        )  # one bad text
+    assert calls == [2]  # one request, no retries
+
+
+def test_tolerant_embedding_isolates_only_the_bad_texts():  # the bad ones become None, the rest keep their vectors
+    calls = []  # request sizes
+    texts = [
+        "aa",
+        "BAD one",
+        "bbbb",
+        "cc",
+        "dd",
+        "BAD two",
+        "ee",
+        "ff",
+    ]  # two bad texts among eight
+    out = make(selective_post_factory("BAD", calls), batch_size=8).embed_documents_tolerant(
+        texts
+    )  # one batch of eight
+    assert [v is None for v in out] == [
+        False,
+        True,
+        False,
+        False,
+        False,
+        True,
+        False,
+        False,
+    ]  # exactly the bad ones
+    assert (
+        out[0] == [2.0, 0.0] and out[2] == [4.0, 0.0] and out[7] == [2.0, 0.0]
+    )  # order and values preserved
+    assert len(calls) < 2 * len(texts)  # splitting is cheaper than one request per text

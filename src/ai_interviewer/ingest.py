@@ -76,6 +76,17 @@ def open_collection(index_dir: Path, collection_name: str, embedder):
     return client.get_collection(name=collection_name, embedding_function=None)
 
 
+def _embed_group(
+    embedder, texts: list[str]
+) -> list[list[float] | None]:  # embed a batch; None marks a rejected text
+    tolerant = getattr(
+        embedder, "embed_documents_tolerant", None
+    )  # the real embedder can isolate rejected texts
+    return (
+        tolerant(texts) if tolerant else list(embedder.embed_documents(texts))
+    )  # simple embedders just embed everything
+
+
 def build_index(
     manifest_path: Path,
     index_dir: Path,
@@ -83,30 +94,81 @@ def build_index(
     embedder,
     collection_name: str,
     rebuild: bool = False,
-) -> dict:
-    started = time.time()
-    chunks = collect_chunks(manifest_path)
-    index_dir.mkdir(parents=True, exist_ok=True)
-
-    _check_fingerprint(index_dir, embedder, rebuild)
-
+) -> dict:  # main entry point
+    started = time.time()  # start the clock
+    chunks = collect_chunks(manifest_path)  # clean and chunk everything
+    index_dir.mkdir(parents=True, exist_ok=True)  # make sure the folder exists
+    _check_fingerprint(index_dir, embedder, rebuild)  # refuse mismatched settings
     client = chromadb.PersistentClient(
         path=str(index_dir), settings=ChromaSettings(anonymized_telemetry=False)
-    )
-    if rebuild:
-        try:
-            client.delete_collection(collection_name)
-        except Exception:
-            pass
+    )  # open the store
+    rejected_path = (
+        index_dir / "rejected_chunks.json"
+    )  # chunks the provider refused, remembered between runs
+    if rebuild:  # start from nothing
+        try:  # the collection may not exist yet
+            client.delete_collection(collection_name)  # remove it
+        except Exception:  # nothing to delete
+            pass  # fine
+        rejected_path.unlink(missing_ok=True)  # forget old rejections, they get another chance
     collection = client.get_or_create_collection(
         name=collection_name, metadata={"hnsw:space": "cosine"}, embedding_function=None
-    )
-    existing = set(collection.get(include=[])["ids"])
-    current = {c.chunk_id for c in chunks}
-    stale = sorted(existing - current)
+    )  # cosine distance, our own vectors
 
-    for i in range(0, len(stale), 500):
-        collection.delete(ids=stale[i : i + 500])
+    rejected: dict[str, str] = (
+        json.loads(rejected_path.read_text(encoding="utf-8")) if rejected_path.exists() else {}
+    )  # chunk_id -> label
+    current = {c.chunk_id for c in chunks}  # IDs that should exist
+    rejected = {
+        cid: label for cid, label in rejected.items() if cid in current
+    }  # drop rejections of chunks that no longer exist
+    existing = set(collection.get(include=[])["ids"])  # IDs already indexed
+    stale = sorted(existing - current)  # chunks whose lesson text changed or was removed
+    for i in range(0, len(stale), 500):  # delete in small groups
+        collection.delete(ids=stale[i : i + 500])  # remove them
+    todo = [
+        c for c in chunks if c.chunk_id not in existing and c.chunk_id not in rejected
+    ]  # new or changed chunks, not known rejects
+
+    embedded = 0  # chunks embedded in this run
+    batch = settings.EMBED_BATCH_SIZE  # texts per request
+    for i in range(0, len(todo), batch):  # one batch at a time
+        group = todo[i : i + batch]  # this batch
+        vectors = _embed_group(embedder, [c.text for c in group])  # embed it (None = rejected)
+        good = [(c, v) for c, v in zip(group, vectors) if v is not None]  # chunks that got a vector
+        for c, v in zip(group, vectors):  # report and remember the refused ones
+            if v is None:  # refused by the provider
+                rejected[c.chunk_id] = f"{c.lesson_id} {c.section}" + (
+                    f" > {c.subsection}" if c.subsection else ""
+                )  # a readable label
+                print(
+                    f"  skipped (rejected by the provider's safety screening): {rejected[c.chunk_id]}"
+                )  # tell the user
+        if good:  # store the successful ones
+            collection.upsert(
+                ids=[c.chunk_id for c, _ in good],
+                embeddings=[v for _, v in good],
+                documents=[c.text for c, _ in good],
+                metadatas=[c.metadata() for c, _ in good],
+            )  # store them
+            embedded += len(good)  # count them
+        print(f"  processed {min(i + batch, len(todo))}/{len(todo)}")  # progress
+        rejected_path.write_text(
+            json.dumps(rejected, indent=1), encoding="utf-8"
+        )  # save progress so a crash loses nothing
+
+    rejected_path.write_text(json.dumps(rejected, indent=1), encoding="utf-8")  # final list
+    write_chunks_jsonl(chunks, chunks_path)  # saved chunks match what is in the index
+    return {
+        "lessons": len({c.lesson_id for c in chunks}),
+        "chunks": len(chunks),
+        "embedded": embedded,
+        "kept": len(existing & current),
+        "rejected": len(rejected),
+        "deleted_stale": len(stale),
+        "indexed_total": collection.count(),
+        "seconds": round(time.time() - started, 1),
+    }  # summary=stale[i : i + 500])
     todo = [c for c in chunks if c.chunk_id not in existing]
 
     batch = settings.EMBED_BATCH_SIZE

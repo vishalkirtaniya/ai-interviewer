@@ -118,3 +118,40 @@ def test_query_finds_the_matching_chunk(tmp_path):  # the stored vectors are usa
         where={"section_type": "concept"},
     )  # search with its own text
     assert hit["ids"][0][0] == target.chunk_id  # found itself, and the metadata filter works
+
+
+class RejectingEmbedder(FakeEmbedder):  # refuses any text containing "gamma"
+    def embed_documents_tolerant(self, texts):  # mimics the real embedder's tolerant method
+        self.calls += len(texts)  # count them
+        return [
+            None if "gamma" in t else self.embed_documents([t])[0] for t in texts
+        ]  # None = refused
+
+
+def test_rejected_chunks_are_skipped_remembered_and_not_retried(
+    tmp_path,
+):  # the provider refuses one chunk
+    args = setup(
+        tmp_path, LESSON.replace("beta " * 100, "gamma " * 100)
+    )  # a lesson with one refusable chunk
+    first = build_index(embedder=RejectingEmbedder(), **args)  # first run
+    assert (
+        first["rejected"] == 1 and first["embedded"] == first["chunks"] - 1
+    )  # everything else indexed
+    assert first["indexed_total"] == first["chunks"] - 1  # the refused chunk is not in the index
+    assert (
+        len(read_chunks_jsonl(args["chunks_path"])) == first["chunks"]
+    )  # saved chunks match the index
+    again = RejectingEmbedder()  # a fresh counter
+    second = build_index(embedder=again, **args)  # second run
+    assert again.calls == 0 and second["embedded"] == 0 and second["rejected"] == 1  # not retried
+
+
+def test_rebuild_gives_rejected_chunks_another_chance(tmp_path):  # rebuild forgets old refusals
+    args = setup(
+        tmp_path, LESSON.replace("beta " * 100, "gamma " * 100)
+    )  # a lesson with one refusable chunk
+    build_index(embedder=RejectingEmbedder(), **args)  # first run
+    again = RejectingEmbedder()  # a fresh counter
+    build_index(embedder=again, rebuild=True, **args)  # rebuild
+    assert again.calls > 0  # everything, including the refused chunk, was tried again

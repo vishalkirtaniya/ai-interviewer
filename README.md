@@ -177,7 +177,7 @@ Scoring and the 80% gate are plain code, not LLM output.
 - [x] **M2a · Cleaning**: the rule set above as a pure function with a cleaning report. Done when running it twice gives the same output and before/after reads correctly on three lessons.
 - [x] **M2b · Chunking and index**: heading-aware split, header prepend, metadata, lesson cards, persisted index. Done when a search for "self-consistency" returns the right chunk and filtering to theory chunks excludes all code chunks.
 - [ ] **M3 · Job profiler**: rules plus LLM fallback. Done when five sample job descriptions give the expected level and one low-confidence case asks for confirmation.
-- [ ] **M4 · Retrieval**: lesson-card topic pick, per-topic hybrid search, coverage check. Done when every must-have is represented and an off-topic description abstains.
+- [x] **M4 · Retrieval**: lesson-card topic pick, per-topic hybrid search, coverage check. Done when every must-have is represented and an off-topic description abstains.
 - [ ] **M5 · Question generator and verifier**: Done when it always returns exactly 10 valid questions or a clear failure.
 - [ ] **M6 · Interview graph**: one round with scripted answers and a fake LLM. Done when a run interrupted after step N resumes with the same result.
 - [ ] **M7 · Evaluator, aggregator, feedback**: Done when scores aggregate correctly in code and prompt-injection test answers cannot raise a score.

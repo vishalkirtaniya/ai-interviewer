@@ -91,6 +91,15 @@ class Settings:  # all project settings in one place
         BASE_DIR / "data" / "chunks.jsonl"
     )  # cleaned chunks saved for BM25 and rebuilds
 
+    MIN_SIMILARITY: float = 0.25
+    MIN_CANDIDATE_SIMILARITY: float = 0.10
+    RRF_K: int = 60
+    CANDIDATES_PER_QUERY: int = 20
+    CHUNKS_PER_TOPIC: int = 4
+    MAX_CHUNKS_PER_LESSON: int = 4
+    EVIDENCE_LIMIT: int = 16
+    MIN_EVIDENCE_CHUNKS: int = 6
+
     def __post_init__(
         self,
     ) -> None:  # runs right after creation, so bad settings fail at startup
@@ -146,6 +155,27 @@ class Settings:  # all project settings in one place
             )  # clear startup error
         if self.CHARS_PER_TOKEN < 1:  # must be a positive ratio
             raise ValueError("CHARS_PER_TOKEN must be at least 1")  # clear startup error
+        if (
+            not 0 <= self.MIN_CANDIDATE_SIMILARITY <= self.MIN_SIMILARITY <= 1
+        ):  # the two cutoffs must be ordered
+            raise ValueError(
+                "need 0 <= MIN_CANDIDATE_SIMILARITY <= MIN_SIMILARITY <= 1"
+            )  # clear startup error
+        if (
+            self.RRF_K < 1
+            or self.CANDIDATES_PER_QUERY < 1
+            or self.CHUNKS_PER_TOPIC < 1
+            or self.MAX_CHUNKS_PER_LESSON < 1
+        ):  # all counts must be positive
+            raise ValueError(
+                "RRF_K, CANDIDATES_PER_QUERY, CHUNKS_PER_TOPIC and MAX_CHUNKS_PER_LESSON must be at least 1"
+            )  # clear startup error
+        if (
+            not 1 <= self.MIN_EVIDENCE_CHUNKS <= self.EVIDENCE_LIMIT
+        ):  # the minimum cannot exceed the maximum
+            raise ValueError(
+                "need 1 <= MIN_EVIDENCE_CHUNKS <= EVIDENCE_LIMIT"
+            )  # clear startup error
 
 
 settings = Settings()  # one shared settings object for the whole app

@@ -3,6 +3,7 @@ from ai_interviewer.chunker import (
     THEORY_SECTION_TYPES,
     _split_large,
     build_chunks,
+    _hard_split,
 )  # code under test
 from ai_interviewer.clean import clean_lesson  # real cleaner, so the tests cover the pipeline
 from ai_interviewer.config import settings  # size limits
@@ -38,7 +39,9 @@ def lesson(concept_tail: str = "") -> str:  # a small lesson with every section 
 
 
 def chunks(text: str | None = None, concept_tail: str = ""):  # clean and chunk the sample
-    return build_chunks(clean_lesson(text or lesson()), entry())  # full pipeline
+    return build_chunks(
+        clean_lesson(text or lesson(concept_tail)), entry()
+    )  # concept_tail now reaches the lesson
 
 
 def test_section_types_and_card_first():  # every section maps to the right type
@@ -140,3 +143,58 @@ def test_metadata_is_chroma_safe():  # only simple values
     meta = chunks()[1].metadata()  # one chunk's metadata
     assert all(isinstance(v, (str, int, bool)) for v in meta.values())  # no lists or None
     assert meta["topics"] == "prompting" and "text" not in meta  # lists joined, text excluded
+
+
+def test_section_aliases_and_defaults():  # alternate names and unknown sections get sensible types
+    text = (  # a lesson using the odd section names
+        "# T\n\n> Tag.\n\n**Type:** Build\n\n## Problem\n\n"
+        + filler(60)
+        + "\n\n## Concept\n\n"
+        + filler(60)
+        + "\n\n## Pitfalls\n\n"
+        + filler(60)
+        + "\n\n## Interactive Lab\n\n"
+        + filler(60)
+        + "\n\n## Shipped Artifact\n\n"
+        + filler(60)
+        + "\n"
+    )
+    types = {c.section: c.section_type for c in chunks(text)[1:]}  # skip the lesson card
+    assert types == {  # expected mapping
+        "Problem": "problem",
+        "Concept": "concept",
+        "Pitfalls": "concept",  # unknown names default to theory
+        "Interactive Lab": "exercise",
+        "Shipped Artifact": "other",
+    }
+
+
+def test_header_counts_toward_size_limit():  # the header must not push a chunk over the limit
+    text = (  # a concept section that must be split
+        "# T\n\n> Tag.\n\n**Type:** Build\n\n## The Concept\n\n### Long\n\n"
+        + "\n\n".join(filler(150) for _ in range(12))
+        + "\n"
+    )
+    cs = [c for c in chunks(text) if c.section_type == "concept"]  # the split chunks
+    assert len(cs) >= 2  # it was split
+    assert all(c.est_tokens <= settings.MAX_CHUNK_TOKENS for c in cs)  # none over the limit
+
+
+def test_long_single_line_is_split_within_limit():  # one huge line is cut, nothing lost
+    parts = _hard_split("x" * 5000, 1000)  # a line with no spaces
+    assert all(len(p) <= 1000 for p in parts)  # each part fits
+    assert "".join(parts) == "x" * 5000  # nothing was dropped
+
+
+def test_card_falls_back_to_problem_blurb():  # lessons without objectives still get a useful card
+    text = (  # no Learning Objectives section
+        "# T\n\n> Tag. More.\n\n**Type:** Build\n\n## The Problem\n\n"
+        "First paragraph about the issue.\n\nSecond paragraph.\n\n## The Concept\n\n"
+        + filler(80)
+        + "\n"
+    )
+    card = chunks(text)[0].text  # the card text
+    assert "First paragraph about the issue." in card  # blurb used
+    assert (
+        "Second paragraph" not in card and "Learning objectives" not in card
+    )  # only the first paragraph

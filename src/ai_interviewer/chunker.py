@@ -11,8 +11,8 @@ from ai_interviewer.manifest import ManifestEntry
 FENCE = "`" * 3  # a code-fence marker, built here so this file stays readable
 _FENCE_LINE = re.compile(r"^\s*" + FENCE + r"(.*)$")  # a line that opens or closes a fence
 _TAGGED_FENCE = re.compile(
-    r"^\s*" + FENCE + r"\s*\w", re.MULTILINE
-)  # a fence with a language word, meaning real code
+    r"^[ \t]*" + FENCE + r"[ \t]*\w", re.MULTILINE
+)  # a fence with a language word on the same line, meaning real code
 _H2 = re.compile(r"^##\s+(.+?)\s*$")  # level-2 heading
 _H3 = re.compile(r"^###\s+(.+?)\s*$")  # level-3 heading
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s")  # where one sentence ends and the next begins
@@ -23,15 +23,33 @@ _VOLATILE = re.compile(  # signs that a chunk may go out of date
     re.IGNORECASE,  # ignore capital letters
 )
 
-SECTION_TYPES = {  # lesson section name -> chunk type
+SECTION_TYPES = {  # lesson section name (lower case) -> chunk type
     "learning objectives": "objectives",  # goes into the lesson card
     "the problem": "problem",  # theory
+    "problem": "problem",  # same section, name used by some lessons
     "the concept": "concept",  # theory
+    "concept": "concept",  # same section, name used by some lessons
     "key terms": "glossary",  # theory
     "build it": "code",  # technical round later
     "use it": "code",  # technical round later
     "exercises": "exercise",  # technical round later
+    "interactive lab": "exercise",  # lab instructions
+    "practice lab": "exercise",  # lab instructions
+    "verify it": "exercise",  # how to run and check the lesson code
+    "shipped artifact": "other",  # describes output files, never retrieved
+    "capstone connection": "other",  # pointer to the capstone, never retrieved
 }
+DEFAULT_SECTION_TYPE = (
+    "concept"  # unknown sections are mostly explanations, so treat them as theory
+)
+
+
+def section_type(name: str) -> str:  # looks up the chunk type for a section heading
+    return SECTION_TYPES.get(
+        name.strip().lower(), DEFAULT_SECTION_TYPE
+    )  # unknown names become theory
+
+
 THEORY_SECTION_TYPES = ("problem", "concept", "glossary")  # what the theory round may use
 
 
@@ -255,20 +273,41 @@ def _make_chunk(
     )
 
 
+def _first_paragraph(body: str, max_chars: int = 400) -> str:  # first prose paragraph, kept short
+    for unit in _units(body):  # walk the paragraphs
+        if _FENCE_LINE.match(unit.split("\n", 1)[0]):  # skip code blocks
+            continue  # next paragraph
+        if len(unit) <= max_chars:  # short enough
+            return unit  # use it whole
+        return unit[:max_chars].rsplit(" ", 1)[0] + "..."  # cut at a word boundary
+    return ""  # nothing suitable
+
+
+def _header_tokens(
+    title: str, section: str, sub: str
+) -> int:  # size of the header line added to each chunk
+    header = " > ".join(p for p in (title, section, sub) if p)  # same header as _make_chunk builds
+    return -(-(len(header) + 2) // settings.CHARS_PER_TOKEN)  # round up, plus the blank line
+
+
 def _lesson_card(
-    clean: CleanResult, entry: ManifestEntry, objectives: str, terms: list[str]
-) -> Chunk:
-    first = _SENTENCE_END.split(clean.tagline, maxsplit=1)[0] if clean.tagline else ""
-    parts = [clean.title]
-    if first:
-        parts.append(first)
-    if objectives:
-        parts.append("Learning objectives: \n" + objectives)
-    if terms:
-        parts.append("Key terms: " + ", ".join(terms))
-    body = "\n\n".join(parts)
+    clean: CleanResult, entry: ManifestEntry, objectives: str, blurb: str, terms: list[str]
+) -> Chunk:  # one short summary chunk per lesson
+    first = (
+        _SENTENCE_END.split(clean.tagline, maxsplit=1)[0] if clean.tagline else ""
+    )  # first sentence only
+    parts = [clean.title]  # always start with the title
+    if first:  # add the tagline sentence
+        parts.append(first)  # keep it short
+    if objectives:  # most lessons have objectives
+        parts.append("Learning objectives:\n" + objectives)  # as written
+    elif blurb:  # older lessons do not, so use the problem paragraph
+        parts.append(blurb)  # a short description instead
+    if terms:  # add the key term names
+        parts.append("Key terms: " + ", ".join(terms))  # names only
+    body = "\n\n".join(parts)  # the card text
     return Chunk(
-        chunk_id=_chunk_id(entry.lesson_id, "lesson_card", body),  # deterministic
+        chunk_id=_chunk_id(entry.lesson_id, "lesson_card", body),
         lesson_id=entry.lesson_id,
         lesson_title=clean.title,
         phase=entry.phase,
@@ -278,32 +317,41 @@ def _lesson_card(
         section="Lesson card",
         subsection="",
         section_type="lesson_card",
-        has_code=False,
+        has_code=False,  # cards hold no code
         volatile=bool(_VOLATILE.search(body)),
         est_tokens=_tokens(body),
-        text=body,  # cards hold no code
+        text=body,
     )
 
 
-def build_chunks(clean: CleanResult, entry: ManifestEntry) -> list[Chunk]:
-    objectives = ""
-    terms: list[str] = []
-    groups: dict[str, list[tuple[str, str]]] = {}
+def build_chunks(
+    clean: CleanResult, entry: ManifestEntry
+) -> list[Chunk]:  # cleaned lesson in, chunks out (card first)
+    objectives = ""  # text of Learning Objectives
+    blurb = ""  # first paragraph of The Problem, used when there are no objectives
+    terms: list[str] = []  # key term names
+    groups: dict[str, list[tuple[str, str]]] = {}  # section -> its subsections, in order
 
-    for section, sub, body in _split_blocks(clean.text):
-        stype = SECTION_TYPES.get(section.lower(), "other")
-        if stype == "objectives":
-            objectives = body
-            continue
-        if stype == "glossary":
-            terms = _key_terms(body)
-        groups.setdefault(section, []).append((sub, body))
+    for section, sub, body in _split_blocks(clean.text):  # walk the lesson blocks
+        stype = section_type(section)  # what kind of section
+        if stype == "objectives":  # card material, not a chunk of its own
+            objectives = body  # remember it
+            continue  # next block
+        if stype == "glossary":  # also feeds the card
+            terms = _key_terms(body)  # remember the names
+        if stype == "problem" and not blurb:  # first problem paragraph
+            blurb = _first_paragraph(body)  # remember it
+        groups.setdefault(section, []).append((sub, body))  # collect under its section
 
-    chunks: list[Chunk] = []
-    for section, items in groups.items():
-        stype = SECTION_TYPES.get(section.lower(), "other")
-
-        for sub, body in _merge_small(items):
-            for part_no, part in enumerate(_split_large(body, settings.MAX_CHUNK_TOKENS)):
-                chunks.append(_make_chunk(clean, entry, section, sub, stype, part_no, part))
-    return [_lesson_card(clean, entry, objectives, terms)] + chunks
+    chunks: list[Chunk] = []  # result
+    for section, items in groups.items():  # one section at a time
+        stype = section_type(section)  # its chunk type
+        for sub, body in _merge_small(items):  # merge tiny subsections
+            budget = max(
+                1, settings.MAX_CHUNK_TOKENS - _header_tokens(clean.title, section, sub)
+            )  # leave room for the header
+            for part_no, part in enumerate(_split_large(body, budget)):  # split huge ones
+                chunks.append(
+                    _make_chunk(clean, entry, section, sub, stype, part_no, part)
+                )  # build the chunk
+    return [_lesson_card(clean, entry, objectives, blurb, terms)] + chunks  # card first

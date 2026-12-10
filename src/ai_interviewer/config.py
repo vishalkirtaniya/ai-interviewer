@@ -6,7 +6,7 @@ from dataclasses import (
 from pathlib import Path  # builds file paths in an OS-independent way
 from types import MappingProxyType  # read-only view of a dict
 from typing import Mapping  # type hint for the read-only weights mapping
-
+from ai_interviewer.enums import Level
 from dotenv import load_dotenv  # loads variables from a local .env file
 
 from ai_interviewer.enums import (
@@ -18,6 +18,17 @@ load_dotenv()  # load .env before any setting below reads the environment
 BASE_DIR = (
     Path(__file__).resolve().parent.parent.parent
 )  # repo root: two levels up from app/config.py
+
+
+def _default_mix() -> Mapping[Level, Mapping[Difficulty, int]]:
+    E, M, H = Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD
+    return MappingProxyType(
+        {
+            Level.JUNIOR: MappingProxyType({E: 5, M: 4, H: 1}),
+            Level.MEDIUM: MappingProxyType({E: 2, M: 5, H: 3}),
+            Level.SENIOR: MappingProxyType({E: 1, M: 4, H: 5}),
+        }
+    )
 
 
 def _default_weights() -> Mapping[Difficulty, int]:  # factory so each Settings gets its own mapping
@@ -108,6 +119,16 @@ class Settings:  # all project settings in one place
     JUNIOR_MAX_YEARS: int = 2
     MID_MAX_YEARS: int = 5
 
+    # M5 question generator and verifier
+    DIFFICULTY_MIX: Mapping[Level, Mapping[Difficulty, int]] = field(default_factory=_default_mix)
+    MIN_CORE_QUESTIONS: int = 2
+    MAX_CORE_QUESTIONs: int = 6
+    MAX_MIX_DEVIATION: int = 3
+    EVIDENCE_CHARS_PER_CHUNK: int = 1000
+    QUESTION_TEMPERATURE: float = 0.4
+    DUPLICATE_SIMILARITY: float = 0.7
+    MAX_QUESTIONS_PER_CHUNK: int = 3
+
     def __post_init__(
         self,
     ) -> None:  # runs right after creation, so bad settings fail at startup
@@ -156,6 +177,37 @@ class Settings:  # all project settings in one place
             raise ValueError("PARSE_RETRIES must not be negative")  # clear startup error
         if not 0 <= self.JUNIOR_MAX_YEARS < self.MID_MAX_YEARS:  # the bands must be ordered
             raise ValueError("need 0 <= JUNIOR_MAX_YEARS < MID_MAX_YEARS")  # clear startup error
+        if set(self.DIFFICULTY_MIX) != set(Level):  # every level needs a mix
+            raise ValueError(
+                "DIFFICULTY_MIX must have an entry for every level"
+            )  # clear startup error
+        for level, mix in self.DIFFICULTY_MIX.items():  # check each level
+            if (
+                set(mix) != set(Difficulty) or sum(mix.values()) != self.QUESTION_COUNT
+            ):  # all difficulties, adding up to the question count
+                raise ValueError(
+                    f"DIFFICULTY_MIX for {level.value} must cover every difficulty and add up to QUESTION_COUNT"
+                )  # clear startup error
+        if (
+            not 0 <= self.MIN_CORE_QUESTIONS <= self.MAX_CORE_QUESTIONS <= self.QUESTION_COUNT
+        ):  # a sensible range
+            raise ValueError(
+                "need 0 <= MIN_CORE_QUESTIONS <= MAX_CORE_QUESTIONS <= QUESTION_COUNT"
+            )  # clear startup error
+        if (
+            self.MAX_MIX_DEVIATION < 0
+            or self.MAX_QUESTIONS_PER_CHUNK < 1
+            or self.EVIDENCE_CHARS_PER_CHUNK < 200
+        ):  # basic limits
+            raise ValueError(
+                "MAX_MIX_DEVIATION, MAX_QUESTIONS_PER_CHUNK and EVIDENCE_CHARS_PER_CHUNK are out of range"
+            )  # clear startup error
+        if (
+            not 0 < self.DUPLICATE_SIMILARITY <= 1 or not 0 <= self.QUESTION_TEMPERATURE <= 2
+        ):  # fractions and temperature
+            raise ValueError(
+                "DUPLICATE_SIMILARITY must be in (0, 1] and QUESTION_TEMPERATURE in [0, 2]"
+            )  # clear startup error
 
     def require_api_key(
         self,

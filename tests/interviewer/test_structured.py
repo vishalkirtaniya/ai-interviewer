@@ -63,3 +63,16 @@ def test_gives_up_after_retries():  # a model that never complies
 def test_extract_json_rejects_text_without_an_object():  # nothing to parse
     with pytest.raises(ValueError, match="no JSON object"):  # specific message
         extract_json("I cannot do that")  # no braces
+
+
+def test_extra_check_problems_trigger_a_retry_with_the_problem_text():  # checks the schema cannot express
+    better = GOOD.replace('"confidence": 0.8', '"confidence": 0.9')  # an acceptable second reply
+    model = FakeChat(GOOD, better)  # first reply fails the check
+    check = lambda obj: (
+        ["the model is not confident enough"] if obj.confidence < 0.85 else []
+    )  # a custom rule
+    result = invoke_structured(model, "s", "u", JobProfileDraft, check=check)  # run
+    assert result.confidence == 0.9 and len(model.calls) == 2  # fixed on the second call
+    assert (
+        "not confident enough" in model.calls[1][-1].content
+    )  # the problem was shown to the model

@@ -1,4 +1,4 @@
-from typing import TypeVar
+from typing import TypeVar, Callable
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, ValidationError
 from ai_interviewer.config import settings
@@ -33,7 +33,12 @@ def _describe(exc: Exception) -> str:
 
 
 def invoke_structured(
-    model, system: str, user: str, schema: type[T], max_retries: int | None = None
+    model,
+    system: str,
+    user: str,
+    schema: type[T],
+    max_retries: int | None = None,
+    check: Callable[[T], list[str]] | None = None,
 ) -> T:
     retries = settings.PARSE_RETRIES if max_retries is None else max_retries
     messages = [
@@ -44,13 +49,18 @@ def invoke_structured(
     for _ in range(retries + 1):
         text = _reply_text(model.invoke(messages))
         try:
-            return schema.model_validate_json(extract_json(text))
+            obj = schema.model_validate_json(extract_json(text))
         except ValueError as exc:
             last = _describe(exc)
-            messages += [
-                AIMessage(content=text),
-                HumanMessage(
-                    content=f"Your reply was not valid: {last}\nReturn only the corrected JSON object."
-                ),
-            ]
+        else:
+            problems = check(obj) if check else []
+            if not problems:
+                return obj
+            last = "; ".join(problems)[:1200]
+        messages += [
+            AIMessage(content=text),
+            HumanMessage(
+                content=f"Your reply was not valid: {last}\nReturn only the corrected JSON object."
+            ),
+        ]
     raise StructuredOutputError(f"no valid {schema.__name__} after {retries + 1} attempts: {last}")

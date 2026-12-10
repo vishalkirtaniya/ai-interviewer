@@ -14,7 +14,7 @@ def extract_json(text: str) -> str:
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end < start:
         raise ValueError("the reply contains no JSON object")
-    return text[star : end + 1]
+    return text[start : end + 1]
 
 
 def _reply_text(reply) -> str:
@@ -36,7 +36,10 @@ def invoke_structured(
     model, system: str, user: str, schema: type[T], max_retries: int | None = None
 ) -> T:
     retries = settings.PARSE_RETRIES if max_retries is None else max_retries
-    messages = [SystemMessage(content=system), HumanMessage(content=user)]
+    messages = [
+        SystemMessage(content=system),
+        HumanMessage(content=user),
+    ]
     last = ""
     for _ in range(retries + 1):
         text = _reply_text(model.invoke(messages))

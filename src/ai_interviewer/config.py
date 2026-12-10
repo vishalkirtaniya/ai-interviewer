@@ -102,7 +102,7 @@ class Settings:  # all project settings in one place
     MIN_EVIDENCE_CHUNKS: int = 6
 
     # M3 job profiler
-    CHAT_TIMEOUT_SECONGS: int = 90
+    CHAT_TIMEOUT_SECONDS: int = 90
     PARSE_RETRIES: int = 2
     MAX_JD_CHARS: int = 8000
     JUNIOR_MAX_YEARS: int = 2

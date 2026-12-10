@@ -15,7 +15,7 @@ def get_chat_model(role: str, temperature: float = 0.0) -> BaseChatModel:
         base_url=settings.OPENROUTER_BASE_URL,
         api_key=settings.require_api_key(),
         temperature=temperature,
-        timout=settings.CHAT_TIMEOUT_SECONDS,
+        timeout=settings.CHAT_TIMEOUT_SECONDS,
         max_retries=2,
         default_headers={"HTTP-Referer": settings.APP_URL, "X-Title": settings.APP_NAME},
     )

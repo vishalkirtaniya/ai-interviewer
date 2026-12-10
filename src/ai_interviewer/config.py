@@ -25,7 +25,7 @@ def _default_mix() -> Mapping[Level, Mapping[Difficulty, int]]:
     return MappingProxyType(
         {
             Level.JUNIOR: MappingProxyType({E: 5, M: 4, H: 1}),
-            Level.MEDIUM: MappingProxyType({E: 2, M: 5, H: 3}),
+            Level.MID: MappingProxyType({E: 2, M: 5, H: 3}),
             Level.SENIOR: MappingProxyType({E: 1, M: 4, H: 5}),
         }
     )

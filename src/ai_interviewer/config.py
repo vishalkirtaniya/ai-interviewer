@@ -122,7 +122,7 @@ class Settings:  # all project settings in one place
     # M5 question generator and verifier
     DIFFICULTY_MIX: Mapping[Level, Mapping[Difficulty, int]] = field(default_factory=_default_mix)
     MIN_CORE_QUESTIONS: int = 2
-    MAX_CORE_QUESTIONs: int = 6
+    MAX_CORE_QUESTIONS: int = 6
     MAX_MIX_DEVIATION: int = 3
     EVIDENCE_CHARS_PER_CHUNK: int = 1000
     QUESTION_TEMPERATURE: float = 0.4

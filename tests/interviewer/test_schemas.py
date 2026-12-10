@@ -26,7 +26,10 @@ def make_profile(**over) -> JobProfileDraft:  # valid job profile draft
         level=Level.MID,
         confidence=0.9,
         evidence=["3 years experience"],
-        topics=["rag", "prompting"],
+        topics=[
+            "retrieval augmented generation pipelines",
+            "prompt engineering techniques",
+        ],  # descriptive phrases
         must_haves=["python"],
     )  # valid base
     data.update(over)  # apply the test's change
@@ -110,9 +113,9 @@ def test_profile_low_confidence_without_evidence_ok():  # unsure answers may hav
     assert make_profile(confidence=0.2, evidence=[]).confidence == 0.2  # allowed
 
 
-def test_profile_blank_topic_rejected():  # blank items are not allowed
-    with pytest.raises(ValidationError, match="blank"):  # expect the specific message
-        make_profile(topics=["rag", "  "])  # invalid
+def test_profile_single_keyword_topic_rejected():  # keywords search badly, so the model must expand them
+    with pytest.raises(ValidationError, match="descriptive phrase"):  # expect the specific message
+        make_profile(topics=["rag"])  # one word
 
 
 def test_profile_extra_field_rejected():  # unknown fields are errors

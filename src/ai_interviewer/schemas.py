@@ -55,7 +55,9 @@ class JobProfileDraft(DraftModel):
     evidence: list[str] = Field(
         description="Short phrases from the job description that justify the level"
     )
-    topics: list[str] = Field(description="Main technical topics the job needs, at least one")
+    topics: list[str] = Field(
+        description="Main technical topics the job needs, at least one. Each topic is a descriptive phrase of 4 to 10 words, for example 'Docker containers for deploying AI applications', never a single keyword"
+    )  # descriptive phrases search far better than keywords
     must_haves: list[str] = Field(
         default_factory=list, description="Explicit must-have skills; may be empty"
     )
@@ -65,12 +67,20 @@ class JobProfileDraft(DraftModel):
     def _lists_are_clean(cls, value: list[str], info) -> list[str]:
         return _check_text_list(value, info.field_name)
 
-    @field_validator("topics")
-    @classmethod
-    def _topic_not_empty(cls, value: list[str]) -> list[str]:
-        if not value:
-            raise ValueError("topics must have at least one item")
-        return _check_text_list(value, "topics")
+    @field_validator("topics")  # topics need an extra rule
+    @classmethod  # class method again
+    def _topics_not_empty(
+        cls, value: list[str]
+    ) -> list[str]:  # at least one topic, each a real phrase
+        if not value:  # empty list
+            raise ValueError("topics must have at least one item")  # specific message
+        _check_text_list(value, "topics")  # no blanks, no duplicates
+        for topic in value:  # check each phrase
+            if not 3 <= len(topic.split()) <= 12:  # too short searches badly, too long is noise
+                raise ValueError(
+                    f"each topic must be a descriptive phrase of 3 to 12 words, got '{topic}'"
+                )  # specific message for the retry loop
+        return value  # valid
 
     @model_validator(mode="after")
     def _confident_needs_evidence(self) -> "JobProfileDraft":

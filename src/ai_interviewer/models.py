@@ -1,0 +1,21 @@
+import os
+from langchain_core.language_models.chat_models import BaseChatModel
+from ai_interviewer.config import settings
+
+
+def model_name_for(role: str) -> str:
+    return os.getenv(f"MODEL_{role.upper()}") or settings.DEFAULT_MODEL
+
+
+def get_chat_model(role: str, temperature: float = 0.0) -> BaseChatModel:
+    from langchain_openai import ChatOpenAI
+
+    return ChatOpenAI(
+        model=model_name_for(role),
+        base_url=settings.OPENROUTER_BASE_URL,
+        api_key=settings.require_api_key(),
+        temperature=temperature,
+        timout=settings.CHAT_TIMEOUT_SECONDS,
+        max_retries=2,
+        default_headers={"HTTP-Referer": settings.APP_URL, "X-Title": settings.APP_NAME},
+    )

@@ -61,6 +61,7 @@ class Settings:  # all project settings in one place
     OPENROUTER_API_KEY: str = field(
         default_factory=lambda: os.getenv("OPENROUTER_API_KEY", "")
     )  # secret key, never committed
+    OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     DEFAULT_MODEL: str = field(
         default_factory=lambda: os.getenv("DEFAULT_MODEL", "nvidia/nemotron-3.5-super-vl:free")
     )  # fallback model id
@@ -99,6 +100,13 @@ class Settings:  # all project settings in one place
     MAX_CHUNKS_PER_LESSON: int = 4
     EVIDENCE_LIMIT: int = 16
     MIN_EVIDENCE_CHUNKS: int = 6
+
+    # M3 job profiler
+    CHAT_TIMEOUT_SECONGS: int = 90
+    PARSE_RETRIES: int = 2
+    MAX_JD_CHARS: int = 8000
+    JUNIOR_MAX_YEARS: int = 2
+    MID_MAX_YEARS: int = 5
 
     def __post_init__(
         self,
@@ -140,6 +148,14 @@ class Settings:  # all project settings in one place
             raise ValueError(
                 "COLLECTION_NAME must have at least 3 characters"
             )  # clear startup error
+        if self.CHAT_TIMEOUT_SECONDS < 1 or self.MAX_JD_CHARS < 1:  # both must be positive
+            raise ValueError(
+                "CHAT_TIMEOUT_SECONDS and MAX_JD_CHARS must be at least 1"
+            )  # clear startup error
+        if self.PARSE_RETRIES < 0:  # zero means no retries
+            raise ValueError("PARSE_RETRIES must not be negative")  # clear startup error
+        if not 0 <= self.JUNIOR_MAX_YEARS < self.MID_MAX_YEARS:  # the bands must be ordered
+            raise ValueError("need 0 <= JUNIOR_MAX_YEARS < MID_MAX_YEARS")  # clear startup error
 
     def require_api_key(
         self,

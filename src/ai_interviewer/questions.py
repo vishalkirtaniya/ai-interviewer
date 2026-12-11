@@ -42,6 +42,9 @@ _EXPLAINING = {
     "trade-offs",
 }
 _EXAMPLE = '{"questions": [{"text": "...", "topic": "...", "difficulty": "easy", "core": true, "rubric_points": ["...", "...", "..."], "source_chunk_ids": ["E1"]}]}'
+_SOURCE_LEAKS = re.compile(
+    r"\baccording to\b|\bthe (?:passages?|evidence|text|lesson|course|key terms|literature)\b", re.I
+)  # phrases that point at material the candidate has not seen
 
 
 def _mix_text(level: Level) -> str:
@@ -63,6 +66,8 @@ def build_prompt(level: Level, evidence: list[Hit]) -> tuple[str, str, dict[str,
         '7. Never use exact figures, percentages, benchmark scores or model names from passages marked volatile="true". Ask about the idea instead.\n'
         "8. No yes/no questions. The topic field is a short name for the subject.\n"
         f"Return only a JSON object shaped like this: {_EXAMPLE}"
+        "9. Each question asks one thing, never two. The candidate has not seen the passages, so never write 'according to', 'the passage', 'the text', 'key terms' or refer to the course.\n"
+        "10. Prefer ideas, trade-offs and reasoning over trivia about one product, vendor, paper or license, unless the job description names that tool. Rubric points are factual claims, never analogies or slogans.\n"
     )
     limit = settings.EVIDENCE_CHARS_PER_CHUNK
     blocks = []
@@ -155,6 +160,11 @@ def verify(
             problems.append(
                 f"question {i} uses figures {sorted(shared)} from a volatile passage; ask about the idea instead"
             )  # say which
+        leak = _SOURCE_LEAKS.search(q.text)  # does the question refer to the material?
+        if leak:  # the candidate never saw it
+            problems.append(
+                f"question {i} refers to the source material ('{leak.group(0)}'); write it so it stands alone"
+            )  # say which phrase
         words = q.text.split()  # the question's words
         if len(words) < 5:  # too short to be a real question
             problems.append(f"question {i} is too short")  # say it

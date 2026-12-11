@@ -127,6 +127,7 @@ def test_prompt_contains_rules_mix_and_wrapped_evidence():  # the generator's in
     assert (
         "5 easy, 4 medium, 1 hard" in system and f"exactly {settings.QUESTION_COUNT}" in system
     )  # counts
+    assert "one thing, never two" in system and "never analogies" in system  # the quality rules
     assert (
         '<evidence id="E1"' in user
         and "<evidence_set>" in user
@@ -274,6 +275,33 @@ def test_numbers_helper():  # figure extraction
         "94%",
         "400",
     }  # percentages and two-digit-plus numbers count, single digits do not
+
+
+def test_questions_must_stand_alone():  # no references to passages the candidate never saw
+    assert any(
+        "refers to the source material" in p
+        for p in verified(
+            lambda qs: qs[0].update(
+                text="According to the key terms, what does retrieval mean in practice?"
+            )
+        )
+    )  # reported
+    assert any(
+        "question 2 refers" in p
+        for p in verified(
+            lambda qs: qs[1].update(
+                text="Why are agent failures design flaws, as the literature today suggests?"
+            )
+        )
+    )  # "the literature" is caught too
+    assert (
+        verified(
+            lambda qs: qs[0].update(
+                text="Why does retrieval matter for chatbots that answer from company documents?"
+            )
+        )
+        == []
+    )  # a normal question passes
 
 
 # ---------- generate_questions ----------

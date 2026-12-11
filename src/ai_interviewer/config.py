@@ -129,6 +129,11 @@ class Settings:  # all project settings in one place
     DUPLICATE_SIMILARITY: float = 0.7
     MAX_QUESTIONS_PER_CHUNK: int = 3
 
+    FOLLOWUPS_ENABLED: bool = False  # follow-up questions are not built yet, keep this off
+    CHECKPOINT_PATH: Path = (
+        BASE_DIR / "data" / "checkpoints.db"
+    )  # where interview progress is saved
+
     def __post_init__(
         self,
     ) -> None:  # runs right after creation, so bad settings fail at startup

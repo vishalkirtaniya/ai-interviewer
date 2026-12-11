@@ -9,7 +9,7 @@ from langgraph.graph import END, START, StateGraph  # builds the state machine
 from langgraph.types import Command, interrupt  # pause for the candidate, and resume
 
 from ai_interviewer.config import settings  # limits and switches
-from ai_interviewer.schemas import EvaluationDraft, QuestionBank  # validated models
+from ai_interviewer.schemas import EvaluationDraft, QuestionBank, RoundResult  # validated models
 
 INTRO = (  # the interviewer's opening, written by us so it costs no LLM call
     "Hello, I'm your AI interviewer today. This is a {level}-level theory round with {n} questions. "
@@ -19,6 +19,8 @@ INTRO = (  # the interviewer's opening, written by us so it costs no LLM call
 OUTRO = (
     "That was the last question. Thank you! I'm preparing your feedback now."  # the closing line
 )
+
+Reporter = Callable[[dict], RoundResult]
 
 Evaluator = Callable[
     [dict, str], EvaluationDraft
@@ -46,6 +48,7 @@ class InterviewState(
     evaluations: list[dict]  # {"index", "evaluation"}
     transcript: list[dict]  # {"role", "text"}, for the reviewer and the feedback
     done: bool  # True when every question has been answered and scored
+    result: dict
 
 
 def questions_to_state(bank: QuestionBank) -> list[dict]:  # stored questions -> plain dicts
@@ -150,7 +153,16 @@ def finish(state: InterviewState) -> dict:  # the round is over
     }  # mark it done and say goodbye
 
 
-def build_graph(evaluator: Evaluator, checkpointer):  # assemble the state machine
+def make_report(reporter: Reporter) -> Callable[[InterviewState], dict]:
+    def report(state: InterviewState) -> dict:
+        return {"result": reporter(dict(state)).model_dump(mode="json")}
+
+    return report
+
+
+def build_graph(
+    evaluator: Evaluator, checkpointer, reporter: Reporter | None = None
+):  # assemble the state machine
     g = StateGraph(InterviewState)  # a graph over our state
     g.add_node("intro", intro)  # both sides introduce themselves
     g.add_node("ask", ask)  # ask a question and wait
@@ -164,7 +176,12 @@ def build_graph(evaluator: Evaluator, checkpointer):  # assemble the state machi
         "evaluate", route_after_evaluation, ["ask", "followup", "finish"]
     )  # next question, follow-up (off) or the end
     g.add_edge("followup", "ask")  # after a follow-up, carry on
-    g.add_edge("finish", END)  # done
+    if reporter:
+        g.add_node("report", make_report(reporter))
+        g.add_edge("finish", "report")
+        g.add_edge("report", END)
+    else:
+        g.add_edge("finish", END)
     return g.compile(checkpointer=checkpointer)  # saves progress after every step
 
 
@@ -182,8 +199,10 @@ class Step:  # what the client should show next
 
 
 class InterviewRunner:  # the simple interface the API will use
-    def __init__(self, evaluator: Evaluator, checkpointer):  # one runner per process
-        self.graph = build_graph(evaluator, checkpointer)  # the compiled state machine
+    def __init__(
+        self, evaluator: Evaluator, checkpointer, reporter: Reporter | None = None
+    ):  # one runner per process
+        self.graph = build_graph(evaluator, checkpointer, reporter)  # the compiled state machine
 
     @staticmethod
     def _config(round_id: str) -> dict:  # each round is its own saved conversation
@@ -196,6 +215,8 @@ class InterviewRunner:  # the simple interface the API will use
         ]  # questions waiting for an answer
         if pending:  # the interview is paused, waiting for the candidate
             return Step(pending[0]["type"], pending[0])  # intro or question
+        if snap.next:
+            return Step("failed", {"step": snap.next[0]})
         return Step("finished", dict(snap.values))  # nothing left to do
 
     def current(
@@ -226,6 +247,8 @@ class InterviewRunner:  # the simple interface the API will use
         now = self._step(round_id)  # what is the interview waiting for?
         if now.kind == "finished":  # nothing to answer
             raise StaleSubmissionError("this round is already finished")  # refuse
+        if now.kind == "failed":
+            raise StaleSubmissionError("the last step failed; call retry() first")
         if (
             question_index is not None and now.payload.get("index") != question_index
         ):  # a double click or an old tab

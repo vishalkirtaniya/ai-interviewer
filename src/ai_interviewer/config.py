@@ -134,6 +134,10 @@ class Settings:  # all project settings in one place
         BASE_DIR / "data" / "checkpoints.db"
     )  # where interview progress is saved
 
+    # M6 evaluation
+    MIN_QUOTE_WORDS: int = 3  # shortest quote that can prove a rubric point
+    CORE_ZERO_FAILS: bool = True  # a zero on a core question fails the round
+
     def __post_init__(
         self,
     ) -> None:  # runs right after creation, so bad settings fail at startup

@@ -180,7 +180,7 @@ Scoring and the 80% gate are plain code, not LLM output.
 - [x] **M4 · Retrieval**: lesson-card topic pick, per-topic hybrid search, coverage check. Done when every must-have is represented and an off-topic description abstains.
 - [x] **M5 · Question generator and verifier**: Done when it always returns exactly 10 valid questions or a clear failure.
 - [x] **M6 · Interview graph**: one round with scripted answers and a fake LLM. Done when a run interrupted after step N resumes with the same result.
-- [ ] **M7 · Evaluator, aggregator, feedback**: Done when scores aggregate correctly in code and prompt-injection test answers cannot raise a score.
+- [x] **M7 · Evaluator, aggregator, feedback**: Done when scores aggregate correctly in code and prompt-injection test answers cannot raise a score.
 - [ ] **M8 · Persistence and round IDs**: Done when wrong, reused or expired IDs are refused and the 80% gate holds.
 - [ ] **M9 · Browser client**: text questions, mic button, editable transcript. Done when a full round works end to end.
 - [ ] **M10 · Call counter and budget**: Done when calls and tokens per round are visible and the budget is enforced.

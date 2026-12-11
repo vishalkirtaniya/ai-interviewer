@@ -4,6 +4,8 @@ from pathlib import Path  # file paths
 from ai_interviewer.config import settings  # paths and names
 from ai_interviewer.embeddings import OpenRouterEmbeddings  # the embedder that built the index
 from ai_interviewer.enums import Level  # junior, mid, senior
+from ai_interviewer.evaluator import make_evaluator  # M7
+from ai_interviewer.feedback import make_reporter  # M7
 from ai_interviewer.graph import InterviewRunner, make_checkpointer  # M6
 from ai_interviewer.ingest import (
     open_collection,
@@ -21,7 +23,7 @@ BANK_PATH = Path(
 
 def overlap_evaluator(
     question: dict, answer: str
-) -> EvaluationDraft:  # PLACEHOLDER scorer: keyword overlap with the rubric, no LLM; M7 replaces it
+) -> EvaluationDraft:  # --offline scorer: keyword overlap with the rubric, no LLM
     words = set(tokenize(answer))  # the candidate's words
     hits = [
         i
@@ -72,6 +74,16 @@ def build_bank(
     return level, bank  # done
 
 
+def attempt(
+    runner, action, round_id: str, *args, **kwargs
+):  # keep playing when a provider call fails
+    try:
+        return action(round_id, *args, **kwargs)  # the normal path
+    except Exception as exc:  # show it, then look at where the round stands
+        print(f"error: {exc}")
+        return runner.current(round_id)
+
+
 def main() -> None:  # entry point
     ap = argparse.ArgumentParser(
         description="Play an interview round in the terminal"
@@ -92,10 +104,15 @@ def main() -> None:  # entry point
     ap.add_argument(
         "--round-id", default="demo-round", help="the saved round to start or continue"
     )  # resume support
+    ap.add_argument(
+        "--offline", action="store_true", help="keyword scoring and no feedback, no LLM calls"
+    )  # optional
     args = ap.parse_args()  # read the options
 
     runner = InterviewRunner(
-        overlap_evaluator, make_checkpointer(settings.CHECKPOINT_PATH)
+        overlap_evaluator if args.offline else make_evaluator(),
+        make_checkpointer(settings.CHECKPOINT_PATH),
+        None if args.offline else make_reporter(),
     )  # the interview engine
     if runner.graph.get_state(runner._config(args.round_id)).values:  # this round already exists
         print(f"continuing round {args.round_id}")  # say so
@@ -107,7 +124,10 @@ def main() -> None:  # entry point
         )  # begin
 
     while step.kind != "finished":  # until every question is answered
-        if step.kind == "intro":  # the introductions
+        if step.kind == "failed":  # an LLM call failed, the answer is already saved
+            input(f"the {step.payload['step']} step failed; press Enter to retry")  # wait
+            step = attempt(runner, runner.retry, args.round_id)  # run it again
+        elif step.kind == "intro":  # the introductions
             print(f"\nINTERVIEWER: {step.payload['message']}")  # the greeting
             step = runner.submit(
                 args.round_id, input("YOU: ")
@@ -115,17 +135,29 @@ def main() -> None:  # entry point
         else:  # a question
             p = step.payload  # its details
             print(f"\nQuestion {p['index'] + 1} of {p['total']}: {p['text']}")  # the question
-            step = runner.submit(
-                args.round_id, input("YOU (press Enter to skip): "), question_index=p["index"]
+            step = attempt(
+                runner,
+                runner.submit,
+                args.round_id,
+                input("YOU (press Enter to skip): "),
+                question_index=p["index"],
             )  # the answer
 
     state = step.payload  # the finished round
-    print("\n--- finished (placeholder scoring; M7 adds real evaluation) ---")  # header
+    print("\n--- finished ---")  # header
     for ev in state["evaluations"]:  # per-question scores
         e = ev["evaluation"]  # the evaluation
         print(
             f"  Q{ev['index'] + 1}: {e['score']}/{settings.MAX_SCORE_SCALE}  {e['summary']}"
         )  # one line each
+    result = state.get("result")  # absent with --offline
+    if result:  # score and feedback
+        passed = result["weighted_total"] >= result["threshold"] and not result["core_failed"]
+        print(f"\nTOTAL: {result['weighted_total']:.0%} ({'PASS' if passed else 'FAIL'})")
+        if result["core_failed"]:  # explain a fail above the threshold
+            print("A core question scored zero.")
+        for title, items in result["feedback"].items():  # pros, cons, improvement areas
+            print(f"\n{title.replace('_', ' ').upper()}", *[f"\n  - {i}" for i in items])
 
 
 if __name__ == "__main__":  # run when executed directly

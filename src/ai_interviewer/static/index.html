@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Interviewer</title>
+    <style>
+      :root {
+        --bg: #fafaf9;
+        --fg: #1c1917;
+        --muted: #57534e;
+        --card: #fff;
+        --line: #d6d3d1;
+        --accent: #1d4ed8;
+        --accent-fg: #fff;
+        --good: #15803d;
+        --bad: #b91c1c;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14120f;
+          --fg: #f5f5f4;
+          --muted: #a8a29e;
+          --card: #1f1c19;
+          --line: #44403c;
+          --accent: #60a5fa;
+          --accent-fg: #0b1220;
+          --good: #4ade80;
+          --bad: #f87171;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin: 0;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin: 24px 0 8px;
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 20px;
+        margin-top: 16px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin: 14px 0 4px;
+      }
+      textarea,
+      input,
+      select {
+        width: 100%;
+        font: inherit;
+        color: inherit;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+      }
+      textarea {
+        min-height: 140px;
+        resize: vertical;
+      }
+      textarea[readonly] {
+        opacity: 0.8;
+      }
+      button {
+        font: inherit;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--fg);
+        border-radius: 8px;
+        padding: 9px 16px;
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        color: var(--accent-fg);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      button.listening {
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 12px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .notice {
+        min-height: 1.4em;
+        margin: 12px 0 0;
+        color: var(--muted);
+      }
+      .notice.error {
+        color: var(--bad);
+      }
+      .progress {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin: 0 0 6px;
+      }
+      .prompt {
+        font-size: 1.15rem;
+        margin: 0 0 12px;
+        white-space: pre-wrap;
+      }
+      .verdict {
+        font-size: 2rem;
+        font-weight: 700;
+        margin: 0;
+      }
+      .verdict.pass {
+        color: var(--good);
+      }
+      .verdict.fail {
+        color: var(--bad);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      ul {
+        margin: 4px 0 0;
+        padding-left: 20px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>AI Interviewer</h1>
+        <button id="reset" type="button" hidden>Start over</button>
+      </header>
+      <p id="notice" class="notice" role="status" aria-live="polite"></p>
+
+      <section id="setup" hidden>
+        <h2 style="margin-top: 0">Paste a job description</h2>
+        <label for="jd">Job description</label>
+        <textarea
+          id="jd"
+          maxlength="20000"
+          placeholder="Paste the job posting here"
+        ></textarea>
+        <label for="musts"
+          >Must-have skills
+          <span class="muted">(optional, comma separated)</span></label
+        >
+        <input
+          id="musts"
+          type="text"
+          placeholder="RAG, evaluation, prompt engineering"
+        />
+        <label for="level">Level</label>
+        <select id="level">
+          <option value="">Detect from the job description</option>
+          <option value="junior">Junior</option>
+          <option value="mid">Mid</option>
+          <option value="senior">Senior</option>
+        </select>
+        <div class="row">
+          <button id="start" class="primary" type="button">
+            Start interview
+          </button>
+        </div>
+      </section>
+
+      <section id="confirm" hidden>
+        <h2 style="margin-top: 0">Please confirm the level</h2>
+        <p>
+          The level could not be decided with confidence. Best guess:
+          <strong id="guess"></strong>.
+        </p>
+        <p class="muted">What the job description suggested:</p>
+        <ul id="evidence"></ul>
+        <div class="row">
+          <button type="button" class="primary" data-level="junior">
+            Junior
+          </button>
+          <button type="button" class="primary" data-level="mid">Mid</button>
+          <button type="button" class="primary" data-level="senior">
+            Senior
+          </button>
+        </div>
+      </section>
+
+      <section id="interview" hidden>
+        <p id="progress" class="progress"></p>
+        <p id="prompt" class="prompt"></p>
+        <label for="answer" id="answerLabel">Your answer</label>
+        <textarea id="answer" maxlength="6000"></textarea>
+        <p class="muted" id="micNote"></p>
+        <div class="row">
+          <button id="mic" type="button" hidden>Start speaking</button>
+          <button id="submit" class="primary" type="button">
+            Submit answer
+          </button>
+          <button id="skip" type="button">Skip question</button>
+          <span class="muted" id="listening" hidden
+            >Listening… click Stop when you are done, then edit if needed.</span
+          >
+        </div>
+      </section>
+
+      <section id="failed" hidden>
+        <h2 style="margin-top: 0">Scoring did not finish</h2>
+        <p id="failedText"></p>
+        <div class="row">
+          <button id="retry" class="primary" type="button">Retry</button>
+        </div>
+      </section>
+
+      <section id="result" hidden>
+        <p id="verdict" class="verdict"></p>
+        <p id="verdictNote" class="muted"></p>
+        <h2>What went well</h2>
+        <ul id="pros"></ul>
+        <h2>What to improve</h2>
+        <ul id="cons"></ul>
+        <h2>Study next</h2>
+        <ul id="areas"></ul>
+        <h2>Per question</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Topic</th>
+              <th>Level</th>
+              <th>Score</th>
+              <th>Summary</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <h2>Next round</h2>
+        <p id="next"></p>
+        <p class="muted" id="usage"></p>
+        <div class="row">
+          <button id="retake" class="primary" type="button">
+            Retake with new questions
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const SECTIONS = ["setup", "confirm", "interview", "failed", "result"];
+      const STORE_KEY = "ai-interviewer-session";
+      let session = loadSession(); // { interview_id, round_id }
+      let current = null; // the step on screen
+      let pendingKey = null; // idempotency key of the answer being sent
+      let working = false;
+      let recognition = null;
+      let listening = false;
+      let shownStepId = "";
+
+      // ---------- small helpers ----------
+      function loadSession() {
+        try {
+          return JSON.parse(localStorage.getItem(STORE_KEY));
+        } catch {
+          return null;
+        }
+      }
+      function saveSession(value) {
+        session = value;
+        try {
+          if (value) localStorage.setItem(STORE_KEY, JSON.stringify(value));
+          else localStorage.removeItem(STORE_KEY);
+        } catch {
+          /* private mode: the page still works, it just cannot resume */
+        }
+      }
+      function newKey() {
+        return crypto.randomUUID
+          ? crypto.randomUUID()
+          : Date.now() + "-" + Math.random().toString(36).slice(2);
+      }
+      function show(name) {
+        for (const id of SECTIONS) $(id).hidden = id !== name;
+        $("reset").hidden = name === "setup";
+      }
+      function notice(text, isError = false) {
+        const el = $("notice");
+        el.textContent = text || "";
+        el.className = "notice" + (isError ? " error" : "");
+      }
+      function fill(listId, items) {
+        const list = $(listId);
+        list.replaceChildren(
+          ...items.map((t) =>
+            Object.assign(document.createElement("li"), { textContent: t }),
+          ),
+        );
+      }
+      function describe(err) {
+        if (Array.isArray(err.detail)) return "Please check what you entered.";
+        return err.message || "Something went wrong.";
+      }
+      function setBusy(on, label) {
+        working = on;
+        for (const b of document.querySelectorAll("button"))
+          if (b.id !== "reset") b.disabled = on;
+        if (on && label) notice(label);
+      }
+      async function api(method, path, body, headers = {}) {
+        const res = await fetch(path, {
+          method,
+          headers: { "Content-Type": "application/json", ...headers },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch {
+          /* no body */
+        }
+        if (!res.ok) {
+          const err = new Error(
+            typeof (data && data.detail) === "string"
+              ? data.detail
+              : res.statusText,
+          );
+          err.status = res.status;
+          err.detail = data && data.detail;
+          err.code = data && data.code;
+          err.step = data && data.step;
+          throw err;
+        }
+        return data;
+      }
+      const roundPath = () =>
+        `/interviews/${session.interview_id}/rounds/${session.round_id}`;
+
+      // ---------- rendering ----------
+      function renderStep(step) {
+        current = step;
+        stopListening();
+        if (step.kind === "intro" || step.kind === "question") {
+          show("interview");
+          const id = step.kind + ":" + (step.index ?? "");
+          $("progress").textContent =
+            step.kind === "intro"
+              ? "Introduction"
+              : `Question ${step.index + 1} of ${step.total}`;
+          $("prompt").textContent =
+            step.kind === "intro" ? step.message : step.text;
+          $("answerLabel").textContent =
+            step.kind === "intro" ? "Introduce yourself" : "Your answer";
+          $("skip").hidden = step.kind === "intro";
+          if (id !== shownStepId) {
+            $("answer").value = "";
+            shownStepId = id;
+          }
+          $("answer").readOnly = false;
+          $("answer").focus();
+        } else if (step.kind === "failed") {
+          show("failed");
+          $("failedText").textContent =
+            "Your answers are saved, but scoring hit an error (often a busy free model). Try again in a moment.";
+        } else if (step.kind === "finished") {
+          loadResult().catch(handleError);
+        }
+      }
+      async function loadResult() {
+        const r = await api("GET", roundPath() + "/result");
+        show("result");
+        shownStepId = "";
+        const pct = Math.floor(r.weighted_total * 1000) / 10; // never rounds a fail up to the threshold
+        const verdict = $("verdict");
+        verdict.textContent = `${pct.toFixed(1)}%  ${r.passed ? "Passed" : "Not passed"}`;
+        verdict.className = "verdict " + (r.passed ? "pass" : "fail");
+        $("verdictNote").textContent = r.core_failed
+          ? "A core question scored zero, which fails the round even above the threshold."
+          : `The pass mark is ${Math.round(r.threshold * 100)}% (difficulty-weighted).`;
+        fill("pros", r.pros);
+        fill("cons", r.cons);
+        fill("areas", r.improvement_areas);
+        $("rows").replaceChildren(
+          ...r.questions.map((q) => {
+            const tr = document.createElement("tr");
+            const cells = [
+              q.index + 1,
+              q.topic + (q.core ? " (core)" : ""),
+              q.difficulty,
+              q.skipped ? "skipped" : q.score + "/5",
+              q.summary,
+            ];
+            for (const c of cells)
+              tr.appendChild(
+                Object.assign(document.createElement("td"), {
+                  textContent: String(c),
+                }),
+              );
+            return tr;
+          }),
+        );
+        const n = r.next_round;
+        $("next").textContent = n.unlocked
+          ? `The ${n.name} round is unlocked until ${new Date(n.expires_at).toLocaleString()}.`
+          : `The ${n.name} round is locked (${n.reason.replaceAll("_", " ")}).`;
+        $("usage").textContent =
+          `${r.usage.calls} of ${r.usage.call_budget} model calls, ${r.usage.tokens} of ${r.usage.token_budget} tokens${r.usage.estimated ? " (some estimated)" : ""}.`;
+      }
+      function renderInterview(out) {
+        if (out.status === "needs_confirmation") {
+          saveSession({ interview_id: out.interview_id, round_id: null });
+          $("guess").textContent = out.level;
+          fill(
+            "evidence",
+            out.level_evidence.length
+              ? out.level_evidence
+              : ["No clear signals found."],
+          );
+          show("confirm");
+          return;
+        }
+        saveSession({ interview_id: out.interview_id, round_id: out.round_id });
+        shownStepId = "";
+        renderStep(out.step);
+      }
+
+      // ---------- actions ----------
+      async function run(label, fn) {
+        if (working) return;
+        setBusy(true, label);
+        try {
+          await fn();
+          notice("");
+        } catch (e) {
+          handleError(e);
+        } finally {
+          setBusy(false);
+        }
+      }
+      function handleError(e) {
+        if (
+          e.step &&
+          (e.status === 409 || e.status === 502 || e.status === 429)
+        ) {
+          pendingKey = null;
+          renderStep(e.step);
+          notice(
+            e.status === 409
+              ? "The interview had moved on, so the current step is shown."
+              : e.message,
+            e.status !== 409,
+          );
+        } else {
+          notice(describe(e), true);
+        }
+      }
+      $("start").onclick = () =>
+        run(
+          "Preparing your questions. This can take a minute or two…",
+          async () => {
+            const musts = $("musts")
+              .value.split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            const body = { description: $("jd").value, must_haves: musts };
+            if ($("level").value) body.level = $("level").value;
+            renderInterview(await api("POST", "/interviews", body));
+          },
+        );
+      for (const b of document.querySelectorAll("#confirm [data-level]")) {
+        b.onclick = () =>
+          run(
+            "Preparing your questions. This can take a minute or two…",
+            async () =>
+              renderInterview(
+                await api(
+                  "POST",
+                  `/interviews/${session.interview_id}/confirm-level`,
+                  { level: b.dataset.level },
+                ),
+              ),
+          );
+      }
+      async function submitAnswer(text) {
+        pendingKey = pendingKey || newKey(); // reused if the network failed, so a second click is safe
+        const body = { text };
+        if (current.kind === "question") body.question_index = current.index;
+        const step = await api("POST", roundPath() + "/answer", body, {
+          "Idempotency-Key": pendingKey,
+        });
+        pendingKey = null;
+        renderStep(step);
+      }
+      $("submit").onclick = () =>
+        run("Scoring your answer…", () => submitAnswer($("answer").value));
+      $("skip").onclick = () => {
+        if (confirm("Skip this question? It will score zero."))
+          run("Moving on…", () => submitAnswer(""));
+      };
+      $("answer").addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") $("submit").click();
+      });
+      $("retry").onclick = () =>
+        run("Retrying…", async () =>
+          renderStep(await api("POST", roundPath() + "/retry")),
+        );
+      $("retake").onclick = () =>
+        run("Writing new questions. This can take a minute or two…", async () =>
+          renderInterview(
+            await api("POST", `/interviews/${session.interview_id}/rounds`),
+          ),
+        );
+      $("reset").onclick = () => {
+        if (!confirm("Leave this interview? You can start a new one.")) return;
+        stopListening();
+        saveSession(null);
+        shownStepId = "";
+        notice("");
+        show("setup");
+      };
+
+      // ---------- speech to text (stays in the browser; the server only receives text) ----------
+      const Recognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (Recognition) {
+        $("mic").hidden = false;
+        $("mic").onclick = () =>
+          listening ? stopListening() : startListening();
+      } else {
+        $("micNote").textContent =
+          "Speech input is not available in this browser, so please type your answer.";
+      }
+      function startListening() {
+        const box = $("answer");
+        const base =
+          box.value && !/\s$/.test(box.value) ? box.value + " " : box.value;
+        recognition = new Recognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = navigator.language || "en-US";
+        recognition.onresult = (event) => {
+          let said = "";
+          for (let i = 0; i < event.results.length; i++)
+            said += event.results[i][0].transcript;
+          box.value = base + said;
+        };
+        recognition.onerror = (event) => {
+          notice("Speech input stopped: " + event.error, true);
+          stopListening();
+        };
+        recognition.onend = () => {
+          if (listening) stopListening();
+        };
+        recognition.start();
+        listening = true;
+        box.readOnly = true;
+        $("mic").textContent = "Stop";
+        $("mic").classList.add("listening");
+        $("listening").hidden = false;
+      }
+      function stopListening() {
+        if (recognition) {
+          recognition.onend = null;
+          try {
+            recognition.stop();
+          } catch {
+            /* already stopped */
+          }
+        }
+        recognition = null;
+        listening = false;
+        $("answer").readOnly = false;
+        $("mic").textContent = "Start speaking";
+        $("mic").classList.remove("listening");
+        $("listening").hidden = true;
+      }
+
+      // ---------- start: resume after a refresh ----------
+      (async function init() {
+        if (session && session.round_id) {
+          try {
+            renderStep(await api("GET", roundPath() + "/question"));
+            return;
+          } catch (e) {
+            if (e.status !== 404) notice(describe(e), true);
+            saveSession(null);
+          }
+        }
+        show("setup");
+      })();
+    </script>
+  </body>
+</html>

@@ -105,7 +105,7 @@ class Usage:
 
 
 def new_round_id() -> str:
-    return _new_id("rnd")
+    return f"rnd_{secrets.token_urlsafe(12)}"
 
 
 class RoundIdRefused(Exception):

@@ -1,6 +1,6 @@
 import logging
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import timedelta
 from typing import Literal
 
 from ai_interviewer.api.errors import ApiError, OutsideCorpusError
@@ -9,7 +9,7 @@ from ai_interviewer.api.services import Services
 from ai_interviewer.budget import round_scope
 from ai_interviewer.config import settings
 from ai_interviewer.enums import RoundType
-from ai_interviewer.profiler import confirm_level
+from ai_interviewer.graph import StaleSubmissionError, Step
 from ai_interviewer.schemas import JobProfile, Round
 from ai_interviewer.store import (
     BudgetExceededError,
@@ -21,6 +21,7 @@ from ai_interviewer.store import (
 
 log = logging.getLogger(__name__)
 
+
 def to_out(step: Step) -> StepOut:
     p = step.payload
 
@@ -30,7 +31,7 @@ def to_out(step: Step) -> StepOut:
             message=p["message"],
         )
 
-    if step.kind  == "question":
+    if step.kind == "question":
         return StepOut(
             kind="question",
             index=p["index"],
@@ -46,8 +47,10 @@ def to_out(step: Step) -> StepOut:
 
     return StepOut(kind="finished")
 
+
 def needs_confirmation(profile: JobProfile) -> bool:
     return profile.profile.confidence < settings.HIGH_LEVEL_CONFIDENCE
+
 
 @contextmanager
 def guard(
@@ -59,12 +62,8 @@ def guard(
     Convert pipeline and graph failures into api errors.
     """
 
-    def step() => StepOut | None:
-        return (
-            to_out(svc.runner.current(round_id))
-            if round_id
-            else None
-        )
+    def step() -> StepOut | None:
+        return to_out(svc.runner.current(round_id)) if round_id else None
 
     try:
         yield
@@ -80,17 +79,13 @@ def guard(
         ) from exc
 
     except StaleSubmissionError as exc:
-        raise ApiError(
-            409,
-            str(exc),
-            "stale",
-            step()
-        ) from exc
+        raise ApiError(409, str(exc), "stale", step()) from exc
 
     except OutsideCorpusError as exc:
         raise ApiError(
             422,
             f"This job is outside the course material: {exc}",
+            "outside_corpus",
         ) from exc
 
     except ValueError as exc:
@@ -99,16 +94,17 @@ def guard(
             str(exc),
             "bad_input",
         ) from exc
-    
+
     except Exception as exc:
         log.exception("%s failed", what)
-        
+
         raise ApiError(
             502,
-            f"{what} failed, Your progress is saved; try again.",
+            f"{what} failed. Your progress is saved; try again.",
             "provider_error",
             step(),
         ) from exc
+
 
 def owned_round(
     svc: Services,
@@ -127,15 +123,16 @@ def owned_round(
 
     if rnd.interview_id != interview_id:
         raise ApiError(
-            404, 
+            404,
             "round not found",
             "not_found",
         )
 
     return rnd
 
+
 def profile_of(
-    svc: Services:
+    svc: Services,
     interview_id: str,
 ) -> JobProfile:
     try:
@@ -147,6 +144,7 @@ def profile_of(
             "interview not found",
             "not_found",
         ) from None
+
 
 def current_step(svc: Services, rnd: Round) -> Step:
     step = svc.runner.current(rnd.round_id)
@@ -166,6 +164,7 @@ def current_step(svc: Services, rnd: Round) -> Step:
         )
 
     return step
+
 
 def settle(
     svc: Services,
@@ -188,12 +187,13 @@ def settle(
 
     return to_out(step)
 
+
 def interview_out(
     interview_id: str,
     profile: JobProfile,
-    status: Literal["needs_confirmation", "ready"]
-    round_id: str | None = None
-    step: StepOut | None = None
+    status: Literal["needs_confirmation", "ready"],
+    round_id: str | None = None,
+    step: StepOut | None = None,
 ) -> InterviewOut:
     p = profile.profile
 
@@ -206,6 +206,7 @@ def interview_out(
         round_id=round_id,
         step=step,
     )
+
 
 def start_round(
     svc: Services,
@@ -238,6 +239,7 @@ def start_round(
         to_out(step),
     )
 
+
 def next_round(
     svc: Services,
     interview_id: str,
@@ -251,7 +253,7 @@ def next_round(
             RoundType.TECHNICAL,
         )
 
-    except RoundIdRefusal as exc:
+    except RoundIdRefused as exc:
         return NextRoundOut(
             name="technical",
             unlocked=False,
@@ -261,7 +263,5 @@ def next_round(
     return NextRoundOut(
         name="technical",
         unlocked=True,
-        expires_at=res.created_at + timedelta(days=settings.ROUND_ID_TTL_DAYS)
+        expires_at=res.created_at + timedelta(days=settings.ROUND_ID_TTL_DAYS),
     )
-
-

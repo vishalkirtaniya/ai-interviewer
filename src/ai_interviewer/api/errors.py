@@ -1,4 +1,4 @@
-from ai_interviewer.api.schemas.py import StepOut
+from ai_interviewer.api.schemas import StepOut
 
 
 class OutsideCorpusError(ValueError):

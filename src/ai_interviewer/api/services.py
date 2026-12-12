@@ -2,10 +2,11 @@ import threading
 from collections import defaultdict
 from collections.abc import Callable
 from contextlib import contextmanager
-from dataclasses import dateclass
+from dataclasses import dataclass, field
 from functools import lru_cache
+from typing import Annotated
 
-from fastiapi import Depends, Request
+from fastapi import Depends, Request
 
 from ai_interviewer.config import settings
 from ai_interviewer.graph import (
@@ -23,7 +24,7 @@ class LockPool:
     """
 
     def __init__(self):
-        self._locks: dic[str, threading.Lock] = defaultdict(threading.Lock)
+        self._locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
         self._guard = threading.Lock()
 
     @contextmanager
@@ -32,7 +33,7 @@ class LockPool:
             lock = self._locks[key]
 
         with lock:
-            yeild
+            yield
 
 
 @dataclass
@@ -54,7 +55,7 @@ def _retriever():
     )
     from ai_interviewer.retrieval import HybridRetriever
 
-    emedder = OpenRouterEmbeddings()
+    embedder = OpenRouterEmbeddings()
     collection = open_collection(
         settings.INDEX_DIR,
         settings.COLLECTION_NAME,
@@ -69,8 +70,8 @@ def _retriever():
 
 
 def corpus_questions(profile: JobProfile) -> QuestionBankDraft:
-    from ai_interviewer.questions import generate_questions
     from ai_interviewer.api.errors import OutsideCorpusError
+    from ai_interviewer.questions import generate_questions
 
     p = profile.profile
 
@@ -112,8 +113,11 @@ def default_services() -> Services:
 
 
 def get_services(request: Request) -> Services:
-    services: request.app.state.services
+    services = request.app.state.services
     return services if services is not None else default_services()
 
 
-ServicesDep = Depends(get_services)
+ServicesDep = Annotated[
+    Services,
+    Depends(get_services),
+]

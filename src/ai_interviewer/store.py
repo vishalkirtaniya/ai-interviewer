@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from enum import Enum
 from pathlib import Path
+from dataclasses import dataclass
 
 from ai_interviewer.config import settings
 from ai_interviewer.enums import RoundStatus, RoundType
@@ -41,6 +42,17 @@ _SCHEMA = (
     " record TEXT NOT NULL, PRIMARY KEY (round_id, question_index))",
     "CREATE TABLE IF NOT EXISTS results ("
     " round_id TEXT PRIMARY KEY REFERENCES rounds(round_id), record TEXT NOT NULL)",
+    # M10: one row per LLM call. scope is a round ID; no foreign key, so calls made before the
+    # round exists, or by a failed attempt, are still recorded
+    "CREATE TABLE IF NOT EXISTS llm_calls ("
+    " call_id INTEGER PRIMARY KEY AUTOINCREMENT, scope TEXT NOT NULL, role TEXT NOT NULL,"
+    " model TEXT NOT NULL, started_at TEXT NOT NULL,"
+    " status TEXT NOT NULL,"  # started, ok or error
+    " prompt_tokens INTEGER NOT NULL, completion_tokens INTEGER NOT NULL,"
+    " total_tokens INTEGER NOT NULL,"
+    " estimated INTEGER NOT NULL,"  # 1 when the provider sent no token counts
+    " latency_ms INTEGER)",
+    "CREATE INDEX IF NOT EXISTS llm_calls_by_scope ON llm_calls(scope)",
 )
 
 
@@ -60,6 +72,36 @@ class RefusalReason(str, Enum):
     NOT_PASSED = "not_passed"  # below the threshold, or a core question scored zero
     EXPIRED = "expired"
     ALREADY_USED = "already_used"
+
+
+class BudgetExceededError(RuntimeError):
+    def __init__(self, scope: str, kind: str, used: int, limit: int):
+        super().__init__(f"{scope}: {kind} budget reached ({used} of {limit} used)")
+        self.scope, self.kind, self.used, self.limit = scope, kind, used, limit
+
+
+@dataclass(frozen=True)
+class RoleUsage:
+    role: str
+    calls: int
+    errors: int
+    prompt_tokens: int
+    completion_tokens: int
+    avg_latency_ms: int
+
+
+@dataclass(frozen=True)
+class Usage:
+    scope: str
+    calls: int
+    errors: int
+    total_tokens: int
+    estimated_calls: int
+    by_role: tuple[RoleUsage, ...]
+
+
+def new_round_id() -> str:
+    return _new_id("rnd")
 
 
 class RoundIdRefused(Exception):
@@ -153,10 +195,14 @@ class Store:
         )
 
     def start_theory_round(
-        self, interview_id: str, draft: QuestionBankDraft
+        self, interview_id: str, draft: QuestionBankDraft, round_id: str | None = None
     ) -> tuple[Round, QuestionBank]:
         """A first attempt or a retake: always a new round ID and a new question bank."""
-        rnd = Round(interview_id=interview_id, round_type=RoundType.THEORY)
+        rnd = Round(
+            interview_id=interview_id,
+            round_type=RoundType.THEORY,
+            **({"round_id": round_id} if round_id else {}),
+        )
         bank = QuestionBank.from_draft(draft, rnd.round_id)
         with self._write() as c:
             if not c.execute(
@@ -314,3 +360,73 @@ class Store:
             except sqlite3.IntegrityError:  # the UNIQUE backstop
                 raise RoundIdRefused(RefusalReason.ALREADY_USED) from None
         return nxt
+
+    def begin_call(
+        self,
+        scope: str,
+        role: str,
+        model: str,
+        prompt_tokens: int,
+        max_calls: int | None,
+        max_tokens: int | None,
+    ) -> int:
+        """
+        Checks the budget and record the call as started, atomically.
+        """
+        with self._write() as c:
+            calls, tokens = c.execute(
+                "SELECT COUNT(*), COALESCE(SUM(total_tokens), 0) FROM llm_calls WHERE scope = ?",
+                (scope,),
+            ).fetchone()
+            if max_calls is not None and calls >= max_calls:
+                raise BudgetExceededError(scope, "call", calls, max_calls)
+            if max_tokens is not None and tokens >= max_tokens:
+                raise BudgetExceededError(scope, "token", tokens, max_tokens)
+            cur = c.execute(
+                "INSERT INTO llm_calls (scope, role, model, started_at, status, prompt_tokens,"
+                " completion_tokens, total_tokens, estimated) VALUES (?, ?, ?, ?, 'started', ?, 0, ?, 1)",
+                (scope, role, model, _now().isoformat(), prompt_tokens, prompt_tokens),
+            )
+            return cur.lastrowid
+
+    def end_call(
+        self,
+        call_id: int,
+        ok: bool,
+        latency_ms: int,
+        prompt_tokens: int,
+        completion_tokens: int,
+        estimated: bool,
+    ) -> None:
+        with self._write() as c:
+            c.execute(
+                "UPDATE llm_calls SET status = ?, latency_ms = ?, prompt_tokens = ?,"
+                " completion_tokens = ?, total_tokens = ?, estimated = ? WHERE call_id = ?",
+                (
+                    "ok" if ok else "error",
+                    latency_ms,
+                    prompt_tokens,
+                    completion_tokens,
+                    prompt_tokens + completion_tokens,
+                    int(estimated),
+                    call_id,
+                ),
+            )
+
+    def usage(self, scope: str) -> Usage:
+        with self._read() as c:
+            rows = c.execute(
+                "SELECT role, COUNT(*), SUM(status = 'error'), SUM(prompt_tokens),"
+                " SUM(completion_tokens), COALESCE(AVG(latency_ms), 0), SUM(estimated)"
+                " FROM llm_calls WHERE scope = ? GROUP BY role ORDER BY role",
+                (scope,),
+            ).fetchall()
+        by_role = tuple(RoleUsage(r[0], r[1], r[2], r[3], r[4], round(r[5])) for r in rows)
+        return Usage(
+            scope=scope,
+            calls=sum(r.calls for r in by_role),
+            errors=sum(r.errors for r in by_role),
+            total_tokens=sum(r.prompt_tokens + r.completion_tokens for r in by_role),
+            estimated_calls=sum(r[6] for r in rows),
+            by_role=by_role,
+        )

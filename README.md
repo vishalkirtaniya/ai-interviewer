@@ -181,9 +181,9 @@ Scoring and the 80% gate are plain code, not LLM output.
 - [x] **M5 · Question generator and verifier**: Done when it always returns exactly 10 valid questions or a clear failure.
 - [x] **M6 · Interview graph**: one round with scripted answers and a fake LLM. Done when a run interrupted after step N resumes with the same result.
 - [x] **M7 · Evaluator, aggregator, feedback**: Done when scores aggregate correctly in code and prompt-injection test answers cannot raise a score.
-- [ ] **M8 · Persistence and round IDs**: Done when wrong, reused or expired IDs are refused and the 80% gate holds.
+- [x] **M8 · Persistence and round IDs**: Done when wrong, reused or expired IDs are refused and the 80% gate holds.
 - [ ] **M9 · Browser client**: text questions, mic button, editable transcript. Done when a full round works end to end.
-- [ ] **M10 · Call counter and budget**: Done when calls and tokens per round are visible and the budget is enforced.
+- [x] **M10 · Call counter and budget**: Done when calls and tokens per round are visible and the budget is enforced.
 
 ## Target schedule
 

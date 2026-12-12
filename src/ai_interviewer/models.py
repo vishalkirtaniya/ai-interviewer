@@ -1,6 +1,7 @@
 import os
 from langchain_core.language_models.chat_models import BaseChatModel
 from ai_interviewer.config import settings
+from ai_interviewer.budget import usage_handler
 
 
 def model_name_for(role: str) -> str:
@@ -21,4 +22,5 @@ def get_chat_model(
         max_retries=2,
         default_headers={"HTTP-Referer": settings.APP_URL, "X-Title": settings.APP_NAME},
         max_tokens=max_tokens,
+        callbacks=[usage_handler(role, model_name_for(role))],
     )

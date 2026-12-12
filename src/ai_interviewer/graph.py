@@ -10,6 +10,7 @@ from langgraph.types import Command, interrupt  # pause for the candidate, and r
 
 from ai_interviewer.config import settings  # limits and switches
 from ai_interviewer.schemas import EvaluationDraft, QuestionBank, RoundResult  # validated models
+from ai_interviewer.budget import round_scope
 
 INTRO = (  # the interviewer's opening, written by us so it costs no LLM call
     "Hello, I'm your AI interviewer today. This is a {level}-level theory round with {n} questions. "
@@ -255,15 +256,17 @@ class InterviewRunner:  # the simple interface the API will use
             raise StaleSubmissionError(
                 f"the interview is waiting for question {now.payload.get('index')}, not {question_index}"
             )  # refuse
-        self.graph.invoke(
-            Command(resume=text), self._config(round_id)
-        )  # resume: scores the answer, then asks the next question
+        with round_scope(round_id):
+            self.graph.invoke(
+                Command(resume=text), self._config(round_id)
+            )  # resume: scores the answer, then asks the next question
         return self._step(round_id)  # what comes next
 
     def retry(
         self, round_id: str
     ) -> Step:  # continue after a failed step, for example an evaluator error
-        self.graph.invoke(
-            None, self._config(round_id)
-        )  # re-runs the failed step from the last saved point
+        with round_scope(round_id):
+            self.graph.invoke(
+                None, self._config(round_id)
+            )  # re-runs the failed step from the last saved point
         return self._step(round_id)  # what comes next

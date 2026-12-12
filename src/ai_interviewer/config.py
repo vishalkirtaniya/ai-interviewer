@@ -141,6 +141,10 @@ class Settings:  # all project settings in one place
     # --- M8 round IDs ---
     ROUND_ID_TTL_DAYS: int = 7
 
+    # M10 call budget (per round: question generation, every answer's evaluation, and feedback')
+    ROUND_CALL_BUDGET: int = 25
+    ROUND_TOKEN_BUDGET: int = 125_000
+
     def __post_init__(
         self,
     ) -> None:  # runs right after creation, so bad settings fail at startup
@@ -258,6 +262,8 @@ class Settings:  # all project settings in one place
             )  # clear startup error
         if self.ROUND_ID_TTL_DAYS < 1:  # an ID must live at least a day
             raise ValueError("ROUND_ID_TTL_DAYS must be at least 1")  # clear error
+        if self.ROUND_CALL_BUDGET < 1 or self.ROUND_TOKEN_BUDGET < 1:
+            raise ValueError("ROUND_CALL_BUDGET and ROUND_TOKEN_BUDGET must atleast be 1")
 
 
 settings = Settings()  # one shared settings object for the whole app

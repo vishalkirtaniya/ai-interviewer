@@ -53,6 +53,10 @@ _SCHEMA = (
     " estimated INTEGER NOT NULL,"  # 1 when the provider sent no token counts
     " latency_ms INTEGER)",
     "CREATE INDEX IF NOT EXISTS llm_calls_by_scope ON llm_calls(scope)",
+    # M9: the saved reply to an answer, so a repeated request gets the same reply and no second scoring
+    "CREATE TABLE IF NOT EXISTS idempotency ("
+    " round_id TEXT NOT NULL, key TEXT NOT NULL, request_hash TEXT NOT NULL,"
+    " response TEXT NOT NULL, PRIMARY KEY (round_id, key))",
 )
 
 
@@ -177,6 +181,18 @@ class Store:
         if row is None:
             raise NotFoundError(f"unknown interview {interview_id}")
         return JobProfile.model_validate_json(row[0])
+
+    def update_profile(self, interview_id: str, profile: JobProfile) -> None:
+        """
+        Replace the saved profile, for example after the user confirms the level.
+        """
+        with self._write() as c:
+            cur = c.execute(
+                "UPDATE interviews SET profile = ? WHERE interview_id = ?",
+                (profile.model_dump_json(), interview_id),
+            )
+            if cur.rowcount == 0:
+                raise NotFoundError(f"unknown interview {interview_id}")
 
     # rounds
     @staticmethod
@@ -430,3 +446,20 @@ class Store:
             estimated_calls=sum(r[6] for r in rows),
             by_role=by_role,
         )
+
+    def get_idempotent(self, round_id: str, key: str) -> tuple[str, str] | None:
+        """
+        The (request hash, saved response JSON) for this key, if it was used before.
+        """
+        with self._read() as c:
+            return c.execute(
+                "SELECT request_hash, response FROM idempotency WHERE round_id = ? AND key = ?",
+                (round_id, key),
+            ).fetchone()
+
+    def save_idempotent(self, round_id: str, key: str, request_hash: str, response: str) -> None:
+        with self._write() as c:
+            c.execute(
+                "INSERT OR IGNORE INTO idempotency VALUES (?, ?, ?, ?)",
+                (round_id, key, request_hash, response),
+            )

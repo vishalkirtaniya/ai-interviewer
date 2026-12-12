@@ -1,0 +1,119 @@
+import threading
+from collections import defaultdict
+from collections.abc import Callable
+from contextlib import contextmanager
+from dataclasses import dateclass
+from functools import lru_cache
+
+from fastiapi import Depends, Request
+
+from ai_interviewer.config import settings
+from ai_interviewer.graph import (
+    InterviewRunner,
+    make_checkpointer,
+)
+from ai_interviewer.profiler import ProfilerResult
+from ai_interviewer.schemas import JobProfile, QuestionBankDraft
+from ai_interviewer.store import Store
+
+
+class LockPool:
+    """
+    One lock per round to prevent concurrent submissions.
+    """
+
+    def __init__(self):
+        self._locks: dic[str, threading.Lock] = defaultdict(threading.Lock)
+        self._guard = threading.Lock()
+
+    @contextmanager
+    def hold(self, key: str):
+        with self._guard:
+            lock = self._locks[key]
+
+        with lock:
+            yeild
+
+
+@dataclass
+class Services:
+    store: Store
+    runner: InterviewRunner
+    profile: Callable[[str, list[str] | None], ProfilerResult]
+    questions: Callable[[JobProfile], QuestionBankDraft]
+    judge_model: str
+    locks: LockPool = field(default_factory=LockPool)
+
+
+@lru_cache(maxsize=1)
+def _retriever():
+    from ai_interviewer.embeddings import OpenRouterEmbeddings
+    from ai_interviewer.ingest import (
+        open_collection,
+        read_chunks_jsonl,
+    )
+    from ai_interviewer.retrieval import HybridRetriever
+
+    emedder = OpenRouterEmbeddings()
+    collection = open_collection(
+        settings.INDEX_DIR,
+        settings.COLLECTION_NAME,
+        embedder,
+    )
+
+    return HybridRetriever(
+        read_chunks_jsonl(settings.CHUNKS_PATH),
+        collection,
+        embedder,
+    )
+
+
+def corpus_questions(profile: JobProfile) -> QuestionBankDraft:
+    from ai_interviewer.questions import generate_questions
+    from ai_interviewer.api.errors import OutsideCorpusError
+
+    p = profile.profile
+
+    retrieval = _retriever().retrieve(
+        p.topics,
+        p.level,
+    )
+
+    if retrieval.abstain:
+        raise OutsideCorpusError(retrieval.reason)
+
+    return generate_questions(p.level, retrieval)
+
+
+@lru_cache(maxsize=1)
+def default_services() -> Services:
+    """
+    Initialize expensive dependencies on the first request.
+    """
+
+    from ai_interviewer.evaluator import make_evaluator
+    from ai_interviewer.feedback import make_reporter
+    from ai_interviewer.models import model_name_for
+    from ai_interviewer.profiler import profile_job
+
+    runner = InterviewRunner(
+        make_evaluator(),
+        make_checkpointer(settings.CHECKPOINT_PATH),
+        make_reporter(),
+    )
+
+    return Services(
+        Store(),
+        runner,
+        profile_job,
+        corpus_questions,
+        model_name_for("evaluator"),
+    )
+
+
+def get_services(request: Request) -> Services:
+    services: request.app.state.services
+    return services if services is not None else default_services()
+
+
+ServicesDep = Depends(get_services)

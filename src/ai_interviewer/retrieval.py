@@ -145,6 +145,6 @@ class HybridRetriever:
                 per_topic,
                 evidence,
                 True,
-                f"only {len(evidence)} usable chunks found (need {setting.MIN_EVIDENCE_CHUNKS}); weak topics: {weak_topics}",
+                f"only {len(evidence)} usable chunks found (need {settings.MIN_EVIDENCE_CHUNKS}); weak topics: {weak_topics}",
             )
         return RetrievalResult(per_topic, evidence, False, "")

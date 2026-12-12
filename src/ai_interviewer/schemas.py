@@ -234,7 +234,16 @@ class Evaluation(StoredModel):
     evaluation_id: str = Field(default_factory=lambda: _new_id("ev"))
     round_id: str = Field(min_length=1)
     question_index: int = Field(ge=0)
-    answer_text: str = Field(min_length=1, max_length=settings.MAX_ANSWER_CHARS)
+    answer_text: str = Field(max_length=settings.MAX_ANSWER_CHARS)  # empty when skipped
+    judge_model: str = Field(min_length=1)
+    evaluation: EvaluationDraft
+
+    @model_validator(mode="after")
+    def _skipped_scores_zero(self) -> "Evaluation":
+        if not self.answer_text and self.evaluation.score != settings.MIN_SCORE_SCALE:
+            raise ValueError("a skipped answer must score the minimum")
+        return self
+
     judge_model: str = Field(min_length=1)
     evaluation: EvaluationDraft
 

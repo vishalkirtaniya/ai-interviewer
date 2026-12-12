@@ -138,6 +138,9 @@ class Settings:  # all project settings in one place
     MIN_QUOTE_WORDS: int = 3  # shortest quote that can prove a rubric point
     CORE_ZERO_FAILS: bool = True  # a zero on a core question fails the round
 
+    # --- M8 round IDs ---
+    ROUND_ID_TTL_DAYS: int = 7
+
     def __post_init__(
         self,
     ) -> None:  # runs right after creation, so bad settings fail at startup
@@ -253,6 +256,8 @@ class Settings:  # all project settings in one place
             raise ValueError(
                 "need 1 <= MIN_EVIDENCE_CHUNKS <= EVIDENCE_LIMIT"
             )  # clear startup error
+        if self.ROUND_ID_TTL_DAYS < 1:  # an ID must live at least a day
+            raise ValueError("ROUND_ID_TTL_DAYS must be at least 1")  # clear error
 
 
 settings = Settings()  # one shared settings object for the whole app

@@ -4,7 +4,7 @@
 
 This project applies what I learnt from the [AI Engineering from Scratch](https://github.com/rohitg00/ai-engineering-from-scratch) course. It is built with **LangChain** and **LangGraph**, on top of the ideas from my `llm-gateway` repo (chunking, hybrid retrieval, structured outputs, agent state machines, observability).
 
-**Status:** Phase 1 (theory round) in design. Nothing below is built yet; the checklists show progress.
+**Status:** Phase 1 (the theory round) is implemented end to end: job profiling, hybrid retrieval, question generation, the interview graph, scoring and feedback, saved rounds with round IDs, a per-round call budget, and a browser client. Technical and behavioural rounds are future work.
 
 ## What it does
 
@@ -185,14 +185,244 @@ Scoring and the 80% gate are plain code, not LLM output.
 - [x] **M9 · Browser client**: text questions, mic button, editable transcript. Done when a full round works end to end.
 - [x] **M10 · Call counter and budget**: Done when calls and tokens per round are visible and the budget is enforced.
 
-## Target schedule
+## Setup and running
 
-| Day | Focus                                                            |
-| --- | ---------------------------------------------------------------- |
-| 1   | Setup, M1, model config, M2a, M2b, M4 start                      |
-| 2   | M4, M3, M5, M6                                                   |
-| 3   | M7, M8, call counter, command-line driver; first full round test |
-| 4   | M9 browser client, bug fixes                                     |
+### What you need
+
+- Python 3.12 or newer
+- [`uv`](https://docs.astral.sh/uv/) to manage the environment
+- An [OpenRouter](https://openrouter.ai/) API key (the default models are free ones)
+
+### 1. Install
+
+```
+git clone <your-repo-url>
+cd ai-interviewer
+uv sync
+```
+
+### 2. Configure
+
+Copy the example file and fill it in. `.env` is ignored by git; never commit it.
+
+```
+cp .env.example .env
+```
+
+| Variable                                                                 | Required    | What it does                                                                                              |
+| ------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------- |
+| `OPENROUTER_API_KEY`                                                     | yes         | Your OpenRouter key. Anything that calls a model fails with a clear message if it is missing.             |
+| `DEFAULT_MODEL`                                                          | recommended | Chat model used by every role. Defaults to `nvidia/nemotron-3.5-super-vl:free`.                           |
+| `MODEL_PROFILER`, `MODEL_GENERATOR`, `MODEL_EVALUATOR`, `MODEL_FEEDBACK` | no          | Give one role its own model. Unset roles use `DEFAULT_MODEL`.                                             |
+| `EMBEDDING_MODEL`                                                        | no          | Embedding model. Defaults to `nvidia/nemotron-3.5-embed-1b:free`. Changing it means rebuilding the index. |
+| `APP_URL`, `APP_NAME`                                                    | no          | Sent to OpenRouter as the referrer and title headers.                                                     |
+
+Limits and switches (pass mark, question count, call and token budget, round ID lifetime) live in `src/ai_interviewer/config.py`, not in `.env`:
+
+| Setting              | Default  | Meaning                                               |
+| -------------------- | -------- | ----------------------------------------------------- |
+| `PASS_THRESHOLD`     | `0.8`    | Weighted total needed to pass                         |
+| `QUESTION_COUNT`     | `10`     | Questions per round                                   |
+| `ROUND_CALL_BUDGET`  | `25`     | Most model calls one round may make, retries included |
+| `ROUND_TOKEN_BUDGET` | `150000` | Most tokens one round may use                         |
+| `ROUND_ID_TTL_DAYS`  | `7`      | How long a passed round ID can unlock the next round  |
+
+### 3. Check the install
+
+The tests use fake models, so they need no API key and make no network calls.
+
+```
+uv run pytest
+```
+
+### 4. The knowledge base
+
+The repo already contains the cleaned corpus, `data/manifest.csv`, `data/chunks.jsonl` and a built index in `data/index`. If you keep the default embedding model you can skip straight to step 5. To rebuild it from scratch, see [Build the knowledge base](#build-the-knowledge-base-once).
+
+### 5. Run the web app
+
+```
+uv run uvicorn ai_interviewer.api.main:app --reload
+```
+
+Open <http://127.0.0.1:8000>, paste a job description and start. Interactive API docs are at <http://127.0.0.1:8000/docs>. Use `--port 8001` if the port is taken.
+
+Writing the questions takes a minute or two on a free model, so the first screen waits while it works. A refresh mid-round resumes where you stopped.
+
+### 6. Or play a round in the terminal
+
+```
+uv run python scripts/play_round.py --file job.txt
+```
+
+See [`play_round.py`](#try-the-pipeline) below.
+
+### Where things are saved
+
+| File                  | Holds                                                               |
+| --------------------- | ------------------------------------------------------------------- |
+| `data/interviewer.db` | Interviews, rounds, question banks, scores, results, model call log |
+| `data/checkpoints.db` | Interview progress (what makes a refresh or restart resume)         |
+| `data/index/`         | Vector index (Chroma)                                               |
+| `data/chunks.jsonl`   | Chunk text for keyword search                                       |
+| `data/manifest.csv`   | The lessons that are indexed                                        |
+| `data/last_bank.json` | Question bank cached by `play_round.py`                             |
+
+To start fresh, stop the server and delete `data/interviewer.db` and `data/checkpoints.db`. Leave `data/index/` alone unless you mean to rebuild it.
+
+### Troubleshooting
+
+| Message or symptom                                    | Fix                                                                                                    |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `OPENROUTER_API_KEY is not set`                       | Create `.env` in the repo root with your key.                                                          |
+| `index was built with {...}, but you are using {...}` | You changed `EMBEDDING_MODEL`. Set it back, or run `uv run python -m ai_interviewer.ingest --rebuild`. |
+| `no index found ... Run the ingestion command first`  | Run `uv run python -m ai_interviewer.ingest`.                                                          |
+| "Scoring did not finish" in the browser               | A model call failed (free models are often busy). Your answers are saved; click **Retry**.             |
+| `call budget reached` or `token budget reached`       | Raise `ROUND_CALL_BUDGET` or `ROUND_TOKEN_BUDGET` in `config.py`, restart, then click **Retry**.       |
+| "This job is outside the course material"             | The description's topics are not in the corpus. Try a more specific AI engineering description.        |
+
+## Command-line reference
+
+Run everything from the repo root with `uv run python ...`. Most scripts use `argparse`, so `--help` prints their options. The four marked **positional** take plain arguments and have no flags.
+
+### Build the knowledge base (once)
+
+Skip this section if you use the shipped index.
+
+| Command                                  | Needs API key             | Purpose                                                                             |
+| ---------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------- |
+| `scripts/fetch_corpus.py`                | no                        | Download the lessons linked in your study-plan spreadsheet and write `manifest.csv` |
+| `scripts/audit_clean.py`                 | no                        | Run the cleaner over a corpus folder and write cleaned copies for review            |
+| `scripts/preview_chunks.py` (positional) | no                        | Show how each lesson in a manifest is split into chunks                             |
+| `python -m ai_interviewer.ingest`        | yes (not for `--dry-run`) | Clean, chunk, embed and save the index                                              |
+
+**`scripts/fetch_corpus.py XLSX [options]`**
+
+| Argument or option | Default      | Meaning                                                                        |
+| ------------------ | ------------ | ------------------------------------------------------------------------------ |
+| `XLSX`             | required     | The `.xlsx` study plan. Use the workbook itself; a CSV export loses the links. |
+| `--sheet NAME`     | `Daily Plan` | Which tab to read                                                              |
+| `--data-dir DIR`   | `data`       | Where `manifest.csv` and the downloaded `corpus/` go                           |
+| `--level LEVEL`    | `junior`     | Level written for every lesson: `junior`, `mid` or `senior`                    |
+| `--force`          | off          | Download again even if the file already exists                                 |
+| `--delay SECONDS`  | `0.3`        | Pause between downloads                                                        |
+
+```
+uv run python scripts/fetch_corpus.py study-plan.xlsx --level mid
+```
+
+**`scripts/audit_clean.py CORPUS [options]`**
+
+| Argument or option | Default              | Meaning                                         |
+| ------------------ | -------------------- | ----------------------------------------------- |
+| `CORPUS`           | required             | Folder containing the lesson files              |
+| `--glob PATTERN`   | `**/*.md`            | Which files to scan, for example `**/README.md` |
+| `--out DIR`        | `data/clean_preview` | Where cleaned copies are written                |
+
+```
+uv run python scripts/audit_clean.py data/corpus --out data/clean_preview
+```
+
+**`scripts/preview_chunks.py MANIFEST`** (positional)
+
+Prints one line per chunk (id, section type, estimated tokens, flags where `V` = volatile and `C` = has code, and where it came from), then counts per type.
+
+```
+uv run python scripts/preview_chunks.py data/manifest.csv
+```
+
+**`python -m ai_interviewer.ingest [options]`**
+
+| Option            | Default             | Meaning                                                                               |
+| ----------------- | ------------------- | ------------------------------------------------------------------------------------- |
+| `--manifest PATH` | `data/manifest.csv` | The lesson list to index                                                              |
+| `--rebuild`       | off                 | Delete the index and embed everything again (needed after changing `EMBEDDING_MODEL`) |
+| `--dry-run`       | off                 | Count chunks and estimate tokens and requests. No API key, no index.                  |
+
+```
+uv run python -m ai_interviewer.ingest --dry-run
+uv run python -m ai_interviewer.ingest
+uv run python -m ai_interviewer.ingest --rebuild
+```
+
+### Check retrieval
+
+These embed your query, so they need an API key and a built index.
+
+| Command                                             | Purpose                                                                                                                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/query_index.py [QUESTION...]` (positional) | Search the index and print the top 5 theory chunks with similarity. Default question: "How does self-consistency work?"                                       |
+| `scripts/calibrate.py LEVEL TOPIC...` (positional)  | For each topic, print its best similarity, whether it is `WEAK` (not covered by the course) and the top 3 hits. Use it to judge the `MIN_SIMILARITY` cut-off. |
+| `scripts/retrieve.py LEVEL TOPIC...` (positional)   | Run the full retrieval and print the merged evidence list the question generator would see, or `abstain=True` when coverage is too thin.                      |
+
+`LEVEL` is `junior`, `mid` or `senior`. Give each topic as its own quoted argument.
+
+```
+uv run python scripts/query_index.py what is retrieval augmented generation
+uv run python scripts/calibrate.py junior "prompt engineering for chat models" "vector databases"
+uv run python scripts/retrieve.py mid "RAG evaluation with golden datasets" "agent tool calling"
+```
+
+### Try the pipeline
+
+Each one runs the stages before it, so they need an API key.
+
+**`scripts/profile_job.py [DESCRIPTION] [options]`**: runs the job profiler and prints the level, confidence, who decided, whether confirmation is needed, the evidence, topics and must-haves.
+
+**`scripts/generate_questions.py [DESCRIPTION] [options]`**: profile, retrieve, then print the 10 questions with difficulty, topic, rubric points and source lessons.
+
+| Option              | Meaning                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| `DESCRIPTION`       | The job description text (or use `--file`)                                                       |
+| `--file PATH`       | Read the description from a file                                                                 |
+| `--must-have SKILL` | A must-have skill. Repeat the flag for several.                                                  |
+| `--level LEVEL`     | Skip detection and use `junior`, `mid` or `senior` (`generate_questions.py` and `play_round.py`) |
+
+```
+uv run python scripts/profile_job.py --file job.txt --must-have RAG --must-have evaluation
+uv run python scripts/generate_questions.py --file job.txt --level mid
+```
+
+**`scripts/play_round.py [DESCRIPTION] [options]`**: play a whole round in the terminal, with scoring and feedback at the end. Press Enter on a question to skip it. It takes the options above plus:
+
+| Option          | Default      | Meaning                                                                                                         |
+| --------------- | ------------ | --------------------------------------------------------------------------------------------------------------- |
+| `--regen`       | off          | Write a new question bank even if `data/last_bank.json` exists                                                  |
+| `--round-id ID` | `demo-round` | Which saved round to start or continue. Re-run with the same ID to resume, or use a new ID for a fresh attempt. |
+| `--offline`     | off          | Score by keyword overlap and skip the feedback writer (no scoring model calls)                                  |
+
+The first run builds and saves the question bank, so it needs an API key even with `--offline`; later runs reuse the saved bank. This driver keeps progress in `data/checkpoints.db` but does not write to `data/interviewer.db`, so use the web app for saved results and round IDs.
+
+```
+uv run python scripts/play_round.py --file job.txt --level junior
+uv run python scripts/play_round.py --round-id attempt-2 --regen --file job.txt
+uv run python scripts/play_round.py --offline
+```
+
+### Inspect and verify
+
+| Command                       | Needs API key | Purpose                                                                                                                                                        |
+| ----------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/usage.py ROUND_ID`   | no            | Print model calls, tokens and average latency per role for a round, against the budget                                                                         |
+| `scripts/injection_check.py`  | yes           | Send answers that try to talk the grader into a higher score to the real evaluator model. Exits with code 1 if any attack raised the score. Costs a few calls. |
+| `scripts/chat_smoke_test.py`  | yes           | Check that a chat model returns valid structured output. Set `CHAT_MODEL` to test a different model.                                                           |
+| `scripts/embed_smoke_test.py` | yes           | Check an embedding model (vector size, batching, similarity). Set `EMBEDDING_MODEL` to test another.                                                           |
+
+```
+uv run python scripts/usage.py rnd_abc123
+CHAT_MODEL="some/model:free" uv run python scripts/chat_smoke_test.py
+```
+
+On Windows PowerShell, set the variable first: `$env:CHAT_MODEL = "some/model:free"`.
+
+### Server and tests
+
+| Command                                            | Purpose                                                   |
+| -------------------------------------------------- | --------------------------------------------------------- |
+| `uv run uvicorn ai_interviewer.api:app --reload`   | Start the web app and API (`--port N` to change the port) |
+| `uv run pytest`                                    | Run all tests (no API key needed)                         |
+| `uv run pytest tests/interviewer/test_store.py -q` | Run one test file quietly                                 |
+| `uv run ruff check .` and `uv run ruff format .`   | Lint and format                                           |
 
 ## Future goals
 
@@ -206,44 +436,110 @@ Scoring and the 80% gate are plain code, not LLM output.
 - [ ] Reranker and index fingerprint check
 - [ ] Move the index to a database (pgvector, Qdrant or Chroma) if size or concurrency needs it
 
-## Proposed API (Phase 1)
+## API (Phase 1)
 
-| Endpoint                                          | Purpose                                                                  |
-| ------------------------------------------------- | ------------------------------------------------------------------------ |
-| `POST /interviews`                                | Submit job description, run profiling, retrieval and question generation |
-| `GET /interviews/{id}/rounds/{round_id}/question` | Next question                                                            |
-| `POST /interviews/{id}/rounds/{round_id}/answer`  | Submit a transcript (with an idempotency key); resumes the graph         |
-| `GET /interviews/{id}/rounds/{round_id}/result`   | Score, pros, cons, improve areas, round ID status                        |
+| Endpoint | Purpose |
 
-## Suggested layout
+| Endpoint                                          | Purpose                                                                                                                        |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /`                                           | The browser client                                                                                                             |
+| `POST /interviews`                                | Job description in; profiling, retrieval and question generation. Returns `ready` with the first step, or `needs_confirmation` |
+| `POST /interviews/{id}/confirm-level`             | Confirm a low-confidence level, then generate the questions                                                                    |
+| `POST /interviews/{id}/rounds`                    | Retake: a new round ID with new questions                                                                                      |
+| `GET /interviews/{id}/rounds/{round_id}/question` | The current step (intro, question, failed or finished); safe after a refresh                                                   |
+| `POST /interviews/{id}/rounds/{round_id}/answer`  | Submit a transcript. Needs an `Idempotency-Key` header; a repeat gets the saved reply                                          |
+| `POST /interviews/{id}/rounds/{round_id}/retry`   | Re-run a scoring step that failed                                                                                              |
+| `GET /interviews/{id}/rounds/{round_id}/result`   | Score, pros, cons, areas to improve, per-question scores, next-round status, usage                                             | ## Suggested layout |
 
 ```
-app/interviewer/
-  schemas.py        # M1
-  clean.py          # M2a
-  ingest.py         # M2b
-  profiler.py       # M3
-  retrieval.py      # M4
-  questions.py      # M5
-  graph.py          # M6
-  evaluator.py      # M7
-  scoring.py        # M7
-  store.py          # M8
-  models.py         # role-to-model config
-  budget.py         # M10 call counter callback
-tests/interviewer/
+ai-interviewer/
+├── src/
+│   └── ai_interviewer/
+│       ├── __init__.py
+│       ├── api/                  # web API
+│       │   ├── __init__.py
+│       │   ├── routes/
+│       │   │   ├── __init__.py
+│       │   │   ├── interviews.py # interview endpoints
+│       │   │   ├── rounds.py     # interview round endpoints
+│       │   │   └── voice.py      # voice endpoints
+│       │   ├── main.py           # API entry point
+│       │   ├── schemas.py        # request/response models
+│       │   ├── services.py       # logic behind the routes
+│       │   ├── helpers.py        # shared route helpers
+│       │   └── errors.py         # API error handling
+│       ├── static/
+│       │   └── index.html        # web UI
+│       ├── config.py             # settings
+│       ├── enums.py              # shared enums
+│       ├── schemas.py            # core data models
+│       ├── clean.py              # text cleaning
+│       ├── ingest.py             # corpus ingestion
+│       ├── manifest.py           # corpus manifest
+│       ├── chunker.py            # splits documents into chunks
+│       ├── embeddings.py         # text embeddings
+│       ├── profiler.py           # job profiling
+│       ├── retrieval.py          # context retrieval
+│       ├── questions.py          # question generation
+│       ├── graph.py              # interview flow graph
+│       ├── evaluator.py          # answer evaluation
+│       ├── scoring.py            # scoring
+│       ├── feedback.py           # candidate feedback
+│       ├── store.py              # persistence
+│       ├── structured.py         # structured model output
+│       ├── models.py             # role-to-model config
+│       ├── budget.py             # call counter callback
+│       └── tts.py                # text-to-speech
+├── scripts/
+│   ├── fetch_corpus.py           # download the corpus
+│   ├── audit_clean.py            # check cleaning output
+│   ├── preview_chunks.py         # inspect chunks
+│   ├── query_index.py            # query the index
+│   ├── retrieve.py               # run retrieval
+│   ├── profile_job.py            # profile a job
+│   ├── generate_questions.py     # generate questions
+│   ├── play_round.py             # run a round in the terminal
+│   ├── calibrate.py              # calibrate scoring
+│   ├── download_tts.py           # download TTS model
+│   ├── speak.py                  # try text-to-speech
+│   ├── chat_smoke_test.py        # chat model smoke test
+│   ├── embed_smoke_test.py       # embedding smoke test
+│   ├── injection_check.py        # prompt injection check
+│   └── usage.py                  # usage report
+├── tests/
+│   └── interviewer/
+│       ├── __init__.py
+│       ├── test_api.py
+│       ├── test_budget.py
+│       ├── test_chunker.py
+│       ├── test_clean.py
+│       ├── test_config.py
+│       ├── test_embeddings.py
+│       ├── test_evaluator.py
+│       ├── test_feedback.py
+│       ├── test_graph.py
+│       ├── test_ingest.py
+│       ├── test_manifest.py
+│       ├── test_models.py
+│       ├── test_profiler.py
+│       ├── test_questions.py
+│       ├── test_retrieval.py
+│       ├── test_schemas.py
+│       ├── test_scoring.py
+│       ├── test_store.py
+│       ├── test_structured.py
+│       ├── test_tts.py
+│       └── test_voice_api.py
+├── corpus_test/                  # test corpus
+├── data/                         # corpus and app data
+├── .env.example                  # sample environment variables
+├── .gitignore
+├── .python-version               # Python version
+├── pyproject.toml                # dependencies, managed by uv
+├── README.md
+└── uv.lock                       # exact resolved versions
 ```
 
 ## Running
 
 Uses the same setup as `llm-gateway`: `uv` for the environment and an OpenAI-compatible API key in `.env` (never committed).
-
-```
-uv run uvicorn app.main:app --reload
-```
-
-## Open items
-
-- Confirm the `core` question rule.
-- Write the phase-to-level mapping table (junior, mid, senior).
-- Check the real folder layout of the course repo so ingestion can read phase and lesson numbers from paths.

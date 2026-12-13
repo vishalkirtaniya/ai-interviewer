@@ -145,6 +145,18 @@ class Settings:  # all project settings in one place
     ROUND_CALL_BUDGET: int = 25
     ROUND_TOKEN_BUDGET: int = 125_000
 
+    # --- M11 voice (Kokoro text to speech, runs on this machine) ---
+    TTS_ENABLED: bool = field(default_factory=lambda: os.getenv("TTS_ENABLED", "1") != "0")
+    TTS_DIR: Path = BASE_DIR / "data" / "tts"  # the model files are downloaded here
+    TTS_CACHE_DIR: Path = BASE_DIR / "data" / "tts_cache"  # spoken questions, safe to delete
+    TTS_MODEL_FILE: str = field(
+        default_factory=lambda: os.getenv("TTS_MODEL_FILE", "kokoro-v1.0.int8.onnx")
+    )  # int8 is the smallest and fastest on a CPU; kokoro-v1.0.onnx is the full-size one
+    TTS_VOICES_FILE: str = "voices-v1.0.bin"
+    TTS_VOICE: str = field(default_factory=lambda: os.getenv("TTS_VOICE", "af_heart"))
+    TTS_SPEED: float = 1.0  # 1.0 is normal speed
+    TTS_MAX_CHARS: int = 800  # longest text one request may speak
+
     def __post_init__(
         self,
     ) -> None:  # runs right after creation, so bad settings fail at startup

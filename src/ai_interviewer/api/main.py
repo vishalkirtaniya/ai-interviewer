@@ -7,6 +7,7 @@ from ai_interviewer.api.errors import ApiError
 from ai_interviewer.api.routes import (
     interviews_router,
     rounds_router,
+    voice_router,
 )
 from ai_interviewer.api.services import Services
 
@@ -56,6 +57,7 @@ def create_app(
 
     app.include_router(interviews_router)
     app.include_router(rounds_router)
+    app.include_router(voice_router)
 
     return app
 

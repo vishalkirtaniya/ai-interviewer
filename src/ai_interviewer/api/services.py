@@ -16,6 +16,7 @@ from ai_interviewer.graph import (
 from ai_interviewer.profiler import ProfilerResult
 from ai_interviewer.schemas import JobProfile, QuestionBankDraft
 from ai_interviewer.store import Store
+from ai_interviewer.tts import Voice, default_voice
 
 
 class LockPool:
@@ -43,6 +44,7 @@ class Services:
     profile: Callable[[str, list[str] | None], ProfilerResult]
     questions: Callable[[JobProfile], QuestionBankDraft]
     judge_model: str
+    voice: Voice | None = None
     locks: LockPool = field(default_factory=LockPool)
 
 
@@ -109,6 +111,7 @@ def default_services() -> Services:
         profile_job,
         corpus_questions,
         model_name_for("evaluator"),
+        voice=default_voice(),
     )
 
 

@@ -196,10 +196,10 @@ Scoring and the 80% gate are plain code, not LLM output.
 
 ## Future goals
 
+- [x] Interviewer voice (text to speech)
 - [ ] Technical round (Phase 2), including code questions checked by tests in a sandbox
 - [ ] Behavioural round (Phase 3) with its own question bank
 - [ ] Follow-up questions triggered by the reviewer
-- [ ] Interviewer voice (text to speech)
 - [ ] Automatic start and stop of answers, with no button clicks
 - [ ] Judge testing with golden answers (strong, weak, off-topic) per question
 - [ ] Adaptive later rounds: weak areas from round 1 shape round 2 retrieval

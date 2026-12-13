@@ -84,3 +84,8 @@ class ResultOut(BaseModel):
     questions: list[QuestionResultOut]
     next_round: NextRoundOut
     usage: UsageOut
+
+
+class VoiceStatusOut(BaseModel):
+    available: bool
+    voice: str | None = None

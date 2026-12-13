@@ -240,6 +240,30 @@ def start_round(
     )
 
 
+def spoken_text(
+    svc: Services,
+    rnd: Round,
+    current: StepOut,
+    step: str,
+) -> tuple[str, str | None]:
+    """
+    The words to say for the step the client asked for, and the words of the step after it.
+    Only the step on screen can be spoken, so the voice never reads out a later question.
+    """
+    questions = svc.store.get_bank(rnd.round_id).questions
+
+    if step == "intro":
+        if current.kind != "intro":
+            raise ApiError(409, "that is not the current step", "stale", current)
+        return current.message or "", questions[0].draft.text if questions else None
+
+    if current.kind != "question" or current.index != int(step):
+        raise ApiError(409, "that is not the current step", "stale", current)
+
+    upcoming = current.index + 1
+    return current.text or "", questions[upcoming].draft.text if upcoming < len(questions) else None
+
+
 def next_round(
     svc: Services,
     interview_id: str,

@@ -168,9 +168,6 @@
         margin: 4px 0 0;
         padding-left: 20px;
       }
-      [hidden] {
-        display: none !important;
-      }
       .check {
         display: inline-flex;
         align-items: center;
@@ -180,6 +177,9 @@
       }
       .check input {
         width: auto;
+      }
+      [hidden] {
+        display: none !important;
       }
     </style>
   </head>
@@ -309,375 +309,350 @@
     </main>
 
     <script>
-                  "use strict";
-                  const $ = (id) => document.getElementById(id);
-                  const SECTIONS = ["setup", "confirm", "interview", "failed", "result"];
-                  const STORE_KEY = "ai-interviewer-session";
-                  let session = loadSession(); // { interview_id, round_id }
-                  let current = null; // the step on screen
-                  let pendingKey = null; // idempotency key of the answer being sent
-                  let working = false;
-                  let recognition = null;
-                  let listening = false;
-                  let shownStepId = "";
-                  let voiceAvailable = false; // the server has a voice installed
-                  let voiceOn = true; // the candidate has not muted it
-                  let player = null; // the audio of the step on screen
-                  const VOICE_KEY = "ai-interviewer-voice";
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const SECTIONS = ["setup", "confirm", "interview", "failed", "result"];
+      const STORE_KEY = "ai-interviewer-session";
+      let session = loadSession(); // { interview_id, round_id }
+      let current = null; // the step on screen
+      let pendingKey = null; // idempotency key of the answer being sent
+      let working = false;
+      let recognition = null;
+      let listening = false;
+      let shownStepId = "";
+      let voiceAvailable = false; // the server has a voice installed
+      let voiceOn = true; // the candidate has not muted it
+      let player = null; // the audio of the step on screen
+      const VOICE_KEY = "ai-interviewer-voice";
 
-                  // ---------- small helpers ----------
-                  function loadSession() {
-                    try {
-                      return JSON.parse(localStorage.getItem(STORE_KEY));
-                    } catch {
-                      return null;
-                    }
-                  }
-                  function saveSession(value) {
-                    session = value;
-                    try {
-                      if (value) localStorage.setItem(STORE_KEY, JSON.stringify(value));
-                      else localStorage.removeItem(STORE_KEY);
-                    } catch {
-                      /* private mode: the page still works, it just cannot resume */
-                    }
-                  }
-                  function newKey() {
-                    return crypto.randomUUID
-                      ? crypto.randomUUID()
-                      : Date.now() + "-" + Math.random().toString(36).slice(2);
-                  }
-                  function show(name) {
-                    for (const id of SECTIONS) $(id).hidden = id !== name;
-                    $("reset").hidden = name === "setup";
-                  }
-                  function notice(text, isError = false) {
-                    const el = $("notice");
-                    el.textContent = text || "";
-                    el.className = "notice" + (isError ? " error" : "");
-                  }
-                  function fill(listId, items) {
-                    const list = $(listId);
-                    list.replaceChildren(
-                      ...items.map((t) =>
-                        Object.assign(document.createElement("li"), { textContent: t }),
-                      ),
-                    );
-                  }
-                  function describe(err) {
-                    if (Array.isArray(err.detail)) return "Please check what you entered.";
-                    return err.message || "Something went wrong.";
-                  }
-                  function setBusy(on, label) {
-                    working = on;
-                    for (const b of document.querySelectorAll("button"))
-                      if (b.id !== "reset") b.disabled = on;
-                    if (on && label) notice(label);
-                  }
-                  async function api(method, path, body, headers = {}) {
-                    const res = await fetch(path, {
-                      method,
-                      headers: { "Content-Type": "application/json", ...headers },
-                      body: body === undefined ? undefined : JSON.stringify(body),
-                    });
-                    let data = null;
-                    try {
-                      data = await res.json();
-                    } catch {
-                      /* no body */
-                    }
-                    if (!res.ok) {
-                      const err = new Error(
-                        typeof (data && data.detail) === "string"
-                          ? data.detail
-                          : res.statusText,
-                      );
-                      err.status = res.status;
-                      err.detail = data && data.detail;
-                      err.code = data && data.code;
-                      err.step = data && data.step;
-                      throw err;
-                    }
-                    return data;
-                  }
-                  const roundPath = () =>
-                    `/interviews/${session.interview_id}/rounds/${session.round_id}`;
+      // ---------- small helpers ----------
+      function loadSession() {
+        try {
+          return JSON.parse(localStorage.getItem(STORE_KEY));
+        } catch {
+          return null;
+        }
+      }
+      function saveSession(value) {
+        session = value;
+        try {
+          if (value) localStorage.setItem(STORE_KEY, JSON.stringify(value));
+          else localStorage.removeItem(STORE_KEY);
+        } catch {
+          /* private mode: the page still works, it just cannot resume */
+        }
+      }
+      function newKey() {
+        return crypto.randomUUID
+          ? crypto.randomUUID()
+          : Date.now() + "-" + Math.random().toString(36).slice(2);
+      }
+      function show(name) {
+        for (const id of SECTIONS) $(id).hidden = id !== name;
+        $("reset").hidden = name === "setup";
+      }
+      function notice(text, isError = false) {
+        const el = $("notice");
+        el.textContent = text || "";
+        el.className = "notice" + (isError ? " error" : "");
+      }
+      function fill(listId, items) {
+        const list = $(listId);
+        list.replaceChildren(
+          ...items.map((t) =>
+            Object.assign(document.createElement("li"), { textContent: t }),
+          ),
+        );
+      }
+      function describe(err) {
+        if (Array.isArray(err.detail)) return "Please check what you entered.";
+        return err.message || "Something went wrong.";
+      }
+      function setBusy(on, label) {
+        working = on;
+        for (const b of document.querySelectorAll("button"))
+          if (b.id !== "reset") b.disabled = on;
+        if (on && label) notice(label);
+      }
+      async function api(method, path, body, headers = {}) {
+        const res = await fetch(path, {
+          method,
+          headers: { "Content-Type": "application/json", ...headers },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch {
+          /* no body */
+        }
+        if (!res.ok) {
+          const err = new Error(
+            typeof (data && data.detail) === "string"
+              ? data.detail
+              : res.statusText,
+          );
+          err.status = res.status;
+          err.detail = data && data.detail;
+          err.code = data && data.code;
+          err.step = data && data.step;
+          throw err;
+        }
+        return data;
+      }
+      const roundPath = () =>
+        `/interviews/${session.interview_id}/rounds/${session.round_id}`;
 
-                  // ---------- rendering ----------
-                  function renderStep(step) {
-                    current = step;
-                    stopListening();
-                    if (step.kind === "intro" || step.kind === "question") {
-                      show("interview");
-                      const id = step.kind + ":" + (step.index ?? "");
-                      $("progress").textContent =
-                        step.kind === "intro"
-                          ? "Introduction"
-                          : `Question ${step.index + 1} of ${step.total}`;
-                      $("prompt").textContent =
-                        step.kind === "intro" ? step.message : step.text;
-                      $("answerLabel").textContent =
-                        step.kind === "intro" ? "Introduce yourself" : "Your answer";
-                      $("skip").hidden = step.kind === "intro";
-                      if (id !== shownStepId) {
-                        $("answer").value = "";
-                        shownStepId = id;
-                      }
-                      $("answer").readOnly = false;
-                      $("answer").focus();
-                    } else if (step.kind === "failed") {
-                      show("failed");
-                      $("failedText").textContent =
-                        "Your answers are saved, but scoring hit an error (often a busy free model). Try again in a moment.";
-                    } else if (step.kind === "finished") {
-                      loadResult().catch(handleError);
-                    }
-                  }
-                  // renderStep: after stopListening(), add the stopSpeaking line
-            function renderStep(step) {
-              current = step;
-              stopListening();
-              if (step.kind !== "intro" && step.kind !== "question") stopSpeaking();
-              ...
-                // inside the interview branch, replace the old `if (id !== shownStepId) {...}` line with:
-                if (id !== shownStepId) {
-                  $("answer").value = "";
-                  shownStepId = id;
-                  speak(step);                       // a new step: the interviewer says it
-                }
+      // ---------- rendering ----------
+      function renderStep(step) {
+        current = step;
+        stopListening();
+        if (step.kind !== "intro" && step.kind !== "question") stopSpeaking();
+        if (step.kind === "intro" || step.kind === "question") {
+          show("interview");
+          const id = step.kind + ":" + (step.index ?? "");
+          $("progress").textContent =
+            step.kind === "intro"
+              ? "Introduction"
+              : `Question ${step.index + 1} of ${step.total}`;
+          $("prompt").textContent =
+            step.kind === "intro" ? step.message : step.text;
+          $("answerLabel").textContent =
+            step.kind === "intro" ? "Introduce yourself" : "Your answer";
+          $("skip").hidden = step.kind === "intro";
+          if (id !== shownStepId) {
+            $("answer").value = "";
+            shownStepId = id;
+            speak(step); // a new step: the interviewer says it
+          }
+          $("answer").readOnly = false;
+          $("answer").focus();
+        } else if (step.kind === "failed") {
+          show("failed");
+          $("failedText").textContent =
+            "Your answers are saved, but scoring hit an error (often a busy free model). Try again in a moment.";
+        } else if (step.kind === "finished") {
+          loadResult().catch(handleError);
+        }
+      }
+      async function loadResult() {
+        const r = await api("GET", roundPath() + "/result");
+        show("result");
+        shownStepId = "";
+        const pct = Math.floor(r.weighted_total * 1000) / 10; // never rounds a fail up to the threshold
+        const verdict = $("verdict");
+        verdict.textContent = `${pct.toFixed(1)}%  ${r.passed ? "Passed" : "Not passed"}`;
+        verdict.className = "verdict " + (r.passed ? "pass" : "fail");
+        $("verdictNote").textContent = r.core_failed
+          ? "A core question scored zero, which fails the round even above the threshold."
+          : `The pass mark is ${Math.round(r.threshold * 100)}% (difficulty-weighted).`;
+        fill("pros", r.pros);
+        fill("cons", r.cons);
+        fill("areas", r.improvement_areas);
+        $("rows").replaceChildren(
+          ...r.questions.map((q) => {
+            const tr = document.createElement("tr");
+            const cells = [
+              q.index + 1,
+              q.topic + (q.core ? " (core)" : ""),
+              q.difficulty,
+              q.skipped ? "skipped" : q.score + "/5",
+              q.summary,
+            ];
+            for (const c of cells)
+              tr.appendChild(
+                Object.assign(document.createElement("td"), {
+                  textContent: String(c),
+                }),
+              );
+            return tr;
+          }),
+        );
+        const n = r.next_round;
+        $("next").textContent = n.unlocked
+          ? `The ${n.name} round is unlocked until ${new Date(n.expires_at).toLocaleString()}.`
+          : `The ${n.name} round is locked (${n.reason.replaceAll("_", " ")}).`;
+        $("usage").textContent =
+          `${r.usage.calls} of ${r.usage.call_budget} model calls, ${r.usage.tokens} of ${r.usage.token_budget} tokens${r.usage.estimated ? " (some estimated)" : ""}.`;
+      }
+      function renderInterview(out) {
+        if (out.status === "needs_confirmation") {
+          saveSession({ interview_id: out.interview_id, round_id: null });
+          $("guess").textContent = out.level;
+          fill(
+            "evidence",
+            out.level_evidence.length
+              ? out.level_evidence
+              : ["No clear signals found."],
+          );
+          show("confirm");
+          return;
+        }
+        saveSession({ interview_id: out.interview_id, round_id: out.round_id });
+        shownStepId = "";
+        renderStep(out.step);
+      }
 
-            // submitAnswer: first line of the function
-            async function submitAnswer(text) {
-              stopSpeaking();
-              ...
+      // ---------- actions ----------
+      async function run(label, fn) {
+        if (working) return;
+        setBusy(true, label);
+        try {
+          await fn();
+          notice("");
+        } catch (e) {
+          handleError(e);
+        } finally {
+          setBusy(false);
+        }
+      }
+      function handleError(e) {
+        if (
+          e.step &&
+          (e.status === 409 || e.status === 502 || e.status === 429)
+        ) {
+          pendingKey = null;
+          renderStep(e.step);
+          notice(
+            e.status === 409
+              ? "The interview had moved on, so the current step is shown."
+              : e.message,
+            e.status !== 409,
+          );
+        } else {
+          notice(describe(e), true);
+        }
+      }
+      $("start").onclick = () =>
+        run(
+          "Preparing your questions. This can take a minute or two…",
+          async () => {
+            const musts = $("musts")
+              .value.split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            const body = { description: $("jd").value, must_haves: musts };
+            if ($("level").value) body.level = $("level").value;
+            renderInterview(await api("POST", "/interviews", body));
+          },
+        );
+      for (const b of document.querySelectorAll("#confirm [data-level]")) {
+        b.onclick = () =>
+          run(
+            "Preparing your questions. This can take a minute or two…",
+            async () =>
+              renderInterview(
+                await api(
+                  "POST",
+                  `/interviews/${session.interview_id}/confirm-level`,
+                  { level: b.dataset.level },
+                ),
+              ),
+          );
+      }
+      async function submitAnswer(text) {
+        stopSpeaking();
+        pendingKey = pendingKey || newKey(); // reused if the network failed, so a second click is safe
+        const body = { text };
+        if (current.kind === "question") body.question_index = current.index;
+        const step = await api("POST", roundPath() + "/answer", body, {
+          "Idempotency-Key": pendingKey,
+        });
+        pendingKey = null;
+        renderStep(step);
+      }
+      $("submit").onclick = () =>
+        run("Scoring your answer…", () => submitAnswer($("answer").value));
+      $("skip").onclick = () => {
+        if (confirm("Skip this question? It will score zero."))
+          run("Moving on…", () => submitAnswer(""));
+      };
+      $("answer").addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") $("submit").click();
+      });
+      $("retry").onclick = () =>
+        run("Retrying…", async () =>
+          renderStep(await api("POST", roundPath() + "/retry")),
+        );
+      $("retake").onclick = () =>
+        run("Writing new questions. This can take a minute or two…", async () =>
+          renderInterview(
+            await api("POST", `/interviews/${session.interview_id}/rounds`),
+          ),
+        );
+      $("reset").onclick = () => {
+        if (!confirm("Leave this interview? You can start a new one.")) return;
+        stopListening();
+        stopSpeaking();
+        saveSession(null);
+        shownStepId = "";
+        notice("");
+        show("setup");
+      };
 
-            // the "Start over" handler: add stopSpeaking()
-              stopListening(); stopSpeaking(); saveSession(null); shownStepId = ""; notice(""); show("setup");
+      // ---------- speech to text (stays in the browser; the server only receives text) ----------
+      const Recognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (Recognition) {
+        $("mic").hidden = false;
+        $("mic").onclick = () =>
+          listening ? stopListening() : startListening();
+      } else {
+        $("micNote").textContent =
+          "Speech input is not available in this browser, so please type your answer.";
+      }
+      function startListening() {
+        stopSpeaking(); // never record the interviewer's own voice
+        const box = $("answer");
+        const base =
+          box.value && !/\s$/.test(box.value) ? box.value + " " : box.value;
+        recognition = new Recognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = navigator.language || "en-US";
+        recognition.onresult = (event) => {
+          let said = "";
+          for (let i = 0; i < event.results.length; i++)
+            said += event.results[i][0].transcript;
+          box.value = base + said;
+        };
+        recognition.onerror = (event) => {
+          notice("Speech input stopped: " + event.error, true);
+          stopListening();
+        };
+        recognition.onend = () => {
+          if (listening) stopListening();
+        };
+        recognition.start();
+        listening = true;
+        box.readOnly = true;
+        $("mic").textContent = "Stop";
+        $("mic").classList.add("listening");
+        $("listening").hidden = false;
+      }
+      function stopListening() {
+        if (recognition) {
+          recognition.onend = null;
+          try {
+            recognition.stop();
+          } catch {
+            /* already stopped */
+          }
+        }
+        recognition = null;
+        listening = false;
+        $("answer").readOnly = false;
+        $("mic").textContent = "Start speaking";
+        $("mic").classList.remove("listening");
+        $("listening").hidden = true;
+      }
 
-            // startListening: first line, so the microphone never records the interviewer
-            function startListening() {
-              stopSpeaking();
-              const box = $("answer");
-              ...
-
-            // init: ask the server whether a voice exists before showing the first step
-            (async function init() {
-              try {
-                voiceAvailable = (await api("GET", "/voice")).available;
-              } catch { /* no voice: the page works as text only */ }
-              $("voiceRow").hidden = !voiceAvailable;
-              if (session && session.round_id) {
-              ...
-                  async function loadResult() {
-                    const r = await api("GET", roundPath() + "/result");
-                    show("result");
-                    shownStepId = "";
-                    const pct = Math.floor(r.weighted_total * 1000) / 10; // never rounds a fail up to the threshold
-                    const verdict = $("verdict");
-                    verdict.textContent = `${pct.toFixed(1)}%  ${r.passed ? "Passed" : "Not passed"}`;
-                    verdict.className = "verdict " + (r.passed ? "pass" : "fail");
-                    $("verdictNote").textContent = r.core_failed
-                      ? "A core question scored zero, which fails the round even above the threshold."
-                      : `The pass mark is ${Math.round(r.threshold * 100)}% (difficulty-weighted).`;
-                    fill("pros", r.pros);
-                    fill("cons", r.cons);
-                    fill("areas", r.improvement_areas);
-                    $("rows").replaceChildren(
-                      ...r.questions.map((q) => {
-                        const tr = document.createElement("tr");
-                        const cells = [
-                          q.index + 1,
-                          q.topic + (q.core ? " (core)" : ""),
-                          q.difficulty,
-                          q.skipped ? "skipped" : q.score + "/5",
-                          q.summary,
-                        ];
-                        for (const c of cells)
-                          tr.appendChild(
-                            Object.assign(document.createElement("td"), {
-                              textContent: String(c),
-                            }),
-                          );
-                        return tr;
-                      }),
-                    );
-                    const n = r.next_round;
-                    $("next").textContent = n.unlocked
-                      ? `The ${n.name} round is unlocked until ${new Date(n.expires_at).toLocaleString()}.`
-                      : `The ${n.name} round is locked (${n.reason.replaceAll("_", " ")}).`;
-                    $("usage").textContent =
-                      `${r.usage.calls} of ${r.usage.call_budget} model calls, ${r.usage.tokens} of ${r.usage.token_budget} tokens${r.usage.estimated ? " (some estimated)" : ""}.`;
-                  }
-                  function renderInterview(out) {
-                    if (out.status === "needs_confirmation") {
-                      saveSession({ interview_id: out.interview_id, round_id: null });
-                      $("guess").textContent = out.level;
-                      fill(
-                        "evidence",
-                        out.level_evidence.length
-                          ? out.level_evidence
-                          : ["No clear signals found."],
-                      );
-                      show("confirm");
-                      return;
-                    }
-                    saveSession({ interview_id: out.interview_id, round_id: out.round_id });
-                    shownStepId = "";
-                    renderStep(out.step);
-                  }
-
-                  // ---------- actions ----------
-                  async function run(label, fn) {
-                    if (working) return;
-                    setBusy(true, label);
-                    try {
-                      await fn();
-                      notice("");
-                    } catch (e) {
-                      handleError(e);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }
-                  function handleError(e) {
-                    if (
-                      e.step &&
-                      (e.status === 409 || e.status === 502 || e.status === 429)
-                    ) {
-                      pendingKey = null;
-                      renderStep(e.step);
-                      notice(
-                        e.status === 409
-                          ? "The interview had moved on, so the current step is shown."
-                          : e.message,
-                        e.status !== 409,
-                      );
-                    } else {
-                      notice(describe(e), true);
-                    }
-                  }
-                  $("start").onclick = () =>
-                    run(
-                      "Preparing your questions. This can take a minute or two…",
-                      async () => {
-                        const musts = $("musts")
-                          .value.split(",")
-                          .map((s) => s.trim())
-                          .filter(Boolean);
-                        const body = { description: $("jd").value, must_haves: musts };
-                        if ($("level").value) body.level = $("level").value;
-                        renderInterview(await api("POST", "/interviews", body));
-                      },
-                    );
-                  for (const b of document.querySelectorAll("#confirm [data-level]")) {
-                    b.onclick = () =>
-                      run(
-                        "Preparing your questions. This can take a minute or two…",
-                        async () =>
-                          renderInterview(
-                            await api(
-                              "POST",
-                              `/interviews/${session.interview_id}/confirm-level`,
-                              { level: b.dataset.level },
-                            ),
-                          ),
-                      );
-                  }
-                  async function submitAnswer(text) {
-                    pendingKey = pendingKey || newKey(); // reused if the network failed, so a second click is safe
-                    const body = { text };
-                    if (current.kind === "question") body.question_index = current.index;
-                    const step = await api("POST", roundPath() + "/answer", body, {
-                      "Idempotency-Key": pendingKey,
-                    });
-                    pendingKey = null;
-                    renderStep(step);
-                  }
-                  $("submit").onclick = () =>
-                    run("Scoring your answer…", () => submitAnswer($("answer").value));
-                  $("skip").onclick = () => {
-                    if (confirm("Skip this question? It will score zero."))
-                      run("Moving on…", () => submitAnswer(""));
-                  };
-                  $("answer").addEventListener("keydown", (e) => {
-                    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") $("submit").click();
-                  });
-                  $("retry").onclick = () =>
-                    run("Retrying…", async () =>
-                      renderStep(await api("POST", roundPath() + "/retry")),
-                    );
-                  $("retake").onclick = () =>
-                    run("Writing new questions. This can take a minute or two…", async () =>
-                      renderInterview(
-                        await api("POST", `/interviews/${session.interview_id}/rounds`),
-                      ),
-                    );
-                  $("reset").onclick = () => {
-                    if (!confirm("Leave this interview? You can start a new one.")) return;
-                    stopListening();
-                    saveSession(null);
-                    shownStepId = "";
-                    notice("");
-                    show("setup");
-                  };
-
-                  // ---------- speech to text (stays in the browser; the server only receives text) ----------
-                  const Recognition =
-                    window.SpeechRecognition || window.webkitSpeechRecognition;
-                  if (Recognition) {
-                    $("mic").hidden = false;
-                    $("mic").onclick = () =>
-                      listening ? stopListening() : startListening();
-                  } else {
-                    $("micNote").textContent =
-                      "Speech input is not available in this browser, so please type your answer.";
-                  }
-                  function startListening() {
-                    const box = $("answer");
-                    const base =
-                      box.value && !/\s$/.test(box.value) ? box.value + " " : box.value;
-                    recognition = new Recognition();
-                    recognition.continuous = true;
-                    recognition.interimResults = true;
-                    recognition.lang = navigator.language || "en-US";
-                    recognition.onresult = (event) => {
-                      let said = "";
-                      for (let i = 0; i < event.results.length; i++)
-                        said += event.results[i][0].transcript;
-                      box.value = base + said;
-                    };
-                    recognition.onerror = (event) => {
-                      notice("Speech input stopped: " + event.error, true);
-                      stopListening();
-                    };
-                    recognition.onend = () => {
-                      if (listening) stopListening();
-                    };
-                    recognition.start();
-                    listening = true;
-                    box.readOnly = true;
-                    $("mic").textContent = "Stop";
-                    $("mic").classList.add("listening");
-                    $("listening").hidden = false;
-                  }
-                  function stopListening() {
-                    if (recognition) {
-                      recognition.onend = null;
-                      try {
-                        recognition.stop();
-                      } catch {
-                        /* already stopped */
-                      }
-                    }
-                    recognition = null;
-                    listening = false;
-                    $("answer").readOnly = false;
-                    $("mic").textContent = "Start speaking";
-                    $("mic").classList.remove("listening");
-                    $("listening").hidden = true;
-                  }
-                // ---------- the interviewer's voice (Kokoro, generated by the server and played here) ----------
-      try { voiceOn = localStorage.getItem(VOICE_KEY) !== "off"; } catch { /* keep the default */ }
+      // ---------- the interviewer's voice (Kokoro, generated by the server and played here) ----------
+      try {
+        voiceOn = localStorage.getItem(VOICE_KEY) !== "off";
+      } catch {
+        /* keep the default */
+      }
       $("voiceOn").checked = voiceOn;
       function stopSpeaking() {
         if (player) {
@@ -694,33 +669,65 @@
         const audio = new Audio(`${roundPath()}/speech?step=${which}`);
         player = audio;
         $("voiceState").textContent = "Preparing the voice…";
-        audio.onplaying = () => { if (player === audio) $("voiceState").textContent = "The interviewer is speaking…"; };
-        audio.onended = () => { if (player === audio) { player = null; $("voiceState").textContent = ""; } };
-        audio.onerror = () => { if (player === audio) { player = null; $("voiceState").textContent = "The voice is not available for this question."; } };
-        audio.play().catch((e) => {            // autoplay is blocked until the page has been clicked
-          if (player === audio && e.name === "NotAllowedError") $("voiceState").textContent = "Press Replay to hear the question.";
+        audio.onplaying = () => {
+          if (player === audio)
+            $("voiceState").textContent = "The interviewer is speaking…";
+        };
+        audio.onended = () => {
+          if (player === audio) {
+            player = null;
+            $("voiceState").textContent = "";
+          }
+        };
+        audio.onerror = () => {
+          if (player === audio) {
+            player = null;
+            $("voiceState").textContent =
+              "The voice is not available for this question.";
+          }
+        };
+        audio.play().catch((e) => {
+          // autoplay is blocked until the page has been clicked
+          if (player === audio && e.name === "NotAllowedError")
+            $("voiceState").textContent = "Press Replay to hear the question.";
         });
       }
-      $("replay").onclick = () => { if (current && (current.kind === "intro" || current.kind === "question")) speak(current, true); };
+      $("replay").onclick = () => {
+        if (
+          current &&
+          (current.kind === "intro" || current.kind === "question")
+        )
+          speak(current, true);
+      };
       $("voiceOn").onchange = () => {
         voiceOn = $("voiceOn").checked;
-        try { localStorage.setItem(VOICE_KEY, voiceOn ? "on" : "off"); } catch { /* not saved */ }
+        try {
+          localStorage.setItem(VOICE_KEY, voiceOn ? "on" : "off");
+        } catch {
+          /* not saved */
+        }
         if (!voiceOn) stopSpeaking();
       };
 
-                  // ---------- start: resume after a refresh ----------
-                  (async function init() {
-                    if (session && session.round_id) {
-                      try {
-                        renderStep(await api("GET", roundPath() + "/question"));
-                        return;
-                      } catch (e) {
-                        if (e.status !== 404) notice(describe(e), true);
-                        saveSession(null);
-                      }
-                    }
-                    show("setup");
-                  })();
+      // ---------- start: resume after a refresh ----------
+      (async function init() {
+        try {
+          voiceAvailable = (await api("GET", "/voice")).available;
+        } catch {
+          /* no voice: the page works as text only */
+        }
+        $("voiceRow").hidden = !voiceAvailable;
+        if (session && session.round_id) {
+          try {
+            renderStep(await api("GET", roundPath() + "/question"));
+            return;
+          } catch (e) {
+            if (e.status !== 404) notice(describe(e), true);
+            saveSession(null);
+          }
+        }
+        show("setup");
+      })();
     </script>
   </body>
 </html>

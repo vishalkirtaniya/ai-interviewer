@@ -33,3 +33,7 @@ Thumbs.db
 
 # ---------- Notebooks ----------
 .ipynb_checkpoints/
+
+#------------- Voice assistant files -------------------
+data/tts/
+data/tts_cache/

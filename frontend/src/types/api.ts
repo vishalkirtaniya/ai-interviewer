@@ -1,0 +1,5 @@
+export type Level = "junior" | "mid" | "senior";
+export type Step = { kind: "intro" | "question" | "failed" | "finished"; message?: string | null; index?: number | null; total?: number | null; text?: string | null; failed_step?: string | null };
+export type Interview = { interview_id: string; status: "needs_confirmation" | "ready"; level: Level; level_evidence: string[]; topics: string[]; round_id?: string | null; step?: Step | null };
+export type InterviewResult = { round_id: string; weighted_total: number; threshold: number; passed: boolean; core_failed: boolean; pros: string[]; cons: string[]; improvement_areas: string[]; questions: { index: number; topic: string; difficulty: string; core: boolean; score: number; skipped: boolean; summary: string }[]; next_round: { name: string; unlocked: boolean; reason?: string | null; expires_at?: string | null }; usage: { calls: number; call_budget: number; tokens: number; token_budget: number; estimated: boolean } };
+export type ApiError = { detail?: string | { msg?: string; loc?: (string | number)[] }[]; code?: string; step?: Step };

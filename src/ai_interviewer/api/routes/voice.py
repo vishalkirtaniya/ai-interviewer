@@ -6,8 +6,11 @@ from fastapi.responses import Response
 
 from ai_interviewer.api.errors import ApiError
 from ai_interviewer.api.helpers import current_step, owned_round, spoken_text, to_out
+from ai_interviewer.api.routes.auth import UserDep, require_owner
 from ai_interviewer.api.schemas import VoiceStatusOut
 from ai_interviewer.api.services import ServicesDep
+from ai_interviewer.evals import checks as eval_checks
+from ai_interviewer.evals.core import collecting, emit
 
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["voice"])
@@ -28,9 +31,11 @@ def speech(
     round_id: str,
     svc: ServicesDep,
     background: BackgroundTasks,
+    user: UserDep,
     step: Annotated[str, Query(pattern=r"^(intro|\d{1,3})$")],
 ):
     """The interviewer saying the question that is on screen, as a WAV file."""
+    require_owner(svc, user, interview_id, "round")
     rnd = owned_round(svc, interview_id, round_id)
     voice = svc.voice
     if voice is None or not voice.available:
@@ -50,6 +55,9 @@ def speech(
         raise ApiError(
             502, "The voice failed. You can read the question on screen.", "voice_error"
         ) from exc
+
+    with collecting(svc.store, round_id):
+        emit("speech", lambda: eval_checks.speech(audio), step)
 
     if upcoming:  # get the next question's audio ready while the candidate answers this one
         background.add_task(voice.warm, upcoming)

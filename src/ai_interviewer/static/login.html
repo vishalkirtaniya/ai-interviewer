@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · AI Interviewer</title>
+<style>
+      :root {
+        --bg: #fafaf9;
+        --fg: #1c1917;
+        --muted: #57534e;
+        --card: #fff;
+        --line: #d6d3d1;
+        --accent: #1d4ed8;
+        --accent-fg: #fff;
+        --good: #15803d;
+        --bad: #b91c1c;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14120f;
+          --fg: #f5f5f4;
+          --muted: #a8a29e;
+          --card: #1f1c19;
+          --line: #44403c;
+          --accent: #60a5fa;
+          --accent-fg: #0b1220;
+          --good: #4ade80;
+          --bad: #f87171;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin: 0;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin: 24px 0 8px;
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 20px;
+        margin-top: 16px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin: 14px 0 4px;
+      }
+      textarea,
+      input,
+      select {
+        width: 100%;
+        font: inherit;
+        color: inherit;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+      }
+      textarea {
+        min-height: 140px;
+        resize: vertical;
+      }
+      textarea[readonly] {
+        opacity: 0.8;
+      }
+      button {
+        font: inherit;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--fg);
+        border-radius: 8px;
+        padding: 9px 16px;
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        color: var(--accent-fg);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      button.listening {
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 12px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .notice {
+        min-height: 1.4em;
+        margin: 12px 0 0;
+        color: var(--muted);
+      }
+      .notice.error {
+        color: var(--bad);
+      }
+      .progress {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin: 0 0 6px;
+      }
+      .prompt {
+        font-size: 1.15rem;
+        margin: 0 0 12px;
+        white-space: pre-wrap;
+      }
+      .verdict {
+        font-size: 2rem;
+        font-weight: 700;
+        margin: 0;
+      }
+      .verdict.pass {
+        color: var(--good);
+      }
+      .verdict.fail {
+        color: var(--bad);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      ul {
+        margin: 4px 0 0;
+        padding-left: 20px;
+      }
+      .check {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 400;
+        margin: 0;
+      }
+      .check input {
+        width: auto;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    main{max-width:420px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>AI Interviewer</h1></header>
+<section>
+  <h2 id="heading" style="margin-top:0">Sign in</h2>
+  <form id="form">
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="email" required maxlength="254">
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128">
+    <p class="muted" id="hint" hidden>Use at least 8 characters.</p>
+    <p class="notice error" id="error" role="alert"></p>
+    <div class="row">
+      <button id="go" class="primary" type="submit">Sign in</button>
+      <button id="switch" type="button">Create an account</button>
+    </div>
+  </form>
+</section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let signup = false;
+$("switch").onclick = () => {
+  signup = !signup;
+  $("heading").textContent = $("go").textContent = signup ? "Create account" : "Sign in";
+  $("switch").textContent = signup ? "I already have an account" : "Create an account";
+  $("password").autocomplete = signup ? "new-password" : "current-password";
+  $("hint").hidden = !signup;
+  $("error").textContent = "";
+};
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  $("go").disabled = true;
+  $("error").textContent = "";
+  try {
+    const res = await fetch(signup ? "/auth/signup" : "/auth/signin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("email").value, password: $("password").value }),
+    });
+    if (res.ok) return location.replace("/");
+    const data = await res.json().catch(() => ({}));
+    $("error").textContent = typeof data.detail === "string" ? data.detail : "Check your email address and password.";
+  } catch {
+    $("error").textContent = "Could not reach the server. Try again.";
+  }
+  $("go").disabled = false;
+};
+</script>
+</body>
+</html>

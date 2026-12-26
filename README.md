@@ -543,3 +543,56 @@ ai-interviewer/
 ## Running
 
 Uses the same setup as `llm-gateway`: `uv` for the environment and an OpenAI-compatible API key in `.env` (never committed).
+
+## Evals
+
+Open <http://127.0.0.1:8000/evals> to see results. There are three kinds.
+
+| Kind | When it runs | Model calls |
+| --- | --- | --- |
+| Live checks: job profile, retrieval, grounding, questions, voice, answer scoring, feedback, round scoring, cost and errors | Every interview, automatically | None |
+| Model review: questions, score fairness, feedback | On request, for a finished round | 3, outside the round budget |
+| Golden-set suites: clean, chunking, profiler, retrieval, questions, judge, scoring, feedback | From the dashboard or the command line | Only with `--live` |
+
+```
+uv run python -m ai_interviewer.evals                 # code-only cases, no API key
+uv run python -m ai_interviewer.evals judge --live    # includes model cases
+```
+
+The command exits with code 1 if any case fails. Cases that cannot run show as skipped.
+`python -m ai_interviewer.ingest` also records cleaning, chunking and index checks.
+
+- Golden cases are in `src/ai_interviewer/evals/golden.py`. They are a small starter set; add real mistakes as you find them.
+- Set `MODEL_EVAL` to review with a different model from the grader.
+- You see eval results only for your own rounds. Test runs spend API quota, so only admins see them. Set `EVALS_ENABLED=0` to switch the dashboard off.
+- Speech-to-text runs in the browser, so the server cannot evaluate it.
+
+## Accounts
+
+Open the app and choose **Create an account** (email and a password of 8 or more characters). Each account sees only its own interviews.
+
+```
+uv run python -m ai_interviewer.auth make-admin you@example.com   # allows test runs
+```
+
+- Set `SIGNUPS_ENABLED=0` after your users have signed up, so strangers cannot spend your API quota.
+- Sessions last 7 days, in an HttpOnly cookie that is marked Secure over HTTPS.
+- Not included: email verification, password reset, or per-user usage limits.
+- Interviews created before accounts existed have no owner and can no longer be opened.
+- Caddy's basic auth is still in `docker/Caddyfile`. Remove it if the app's own sign-in is enough.
+
+## Your own questions
+
+Admins open **Questions** (`/questions`), upload a JSON list, review the key points and publish.
+
+```json
+[{"id": "mcp-001", "category": "MCP", "difficulty": "Beginner",
+  "question": "What problem does MCP solve?", "answer": "A model answer."}]
+```
+
+`key_points` (3 to 5) and `core` are optional; missing ones are drafted for you to review.
+
+- A round picks up to 10 questions matching the job's topics, following the level's difficulty mix, spread across topics, unseen ones first. Course material fills only the gaps.
+- Uploading again updates matching IDs and adds new ones. It never deletes. Rounds already started keep their questions.
+- Matching uses embeddings when `OPENROUTER_API_KEY` is set at publish time, otherwise keywords. `BANK_MIN_SIMILARITY` in `config.py` sets how close a match must be.
+- `MODEL_BANK` sets the model that drafts key points.

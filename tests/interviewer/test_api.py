@@ -11,6 +11,7 @@ from ai_interviewer.profiler import ProfilerResult, RuleVerdict
 from ai_interviewer.schemas import JobProfile, JobProfileDraft
 from ai_interviewer.store import BudgetExceededError, Store
 
+from .helpers_auth import sign_up
 from .test_feedback import Writer, make_runner
 from .test_graph import FakeEvaluator, N
 from .test_store import Scripted, draft
@@ -44,7 +45,7 @@ def build(tmp_path, evaluator=None, confidence=0.9, profile_fn=None, questions_f
 
 def client_for(tmp_path, **kw):
     svc = build(tmp_path, **kw)
-    return TestClient(create_app(svc)), svc
+    return sign_up(TestClient(create_app(svc))), svc
 
 
 def create(client, **body):
@@ -260,6 +261,8 @@ def test_a_saved_round_whose_graph_never_started_is_started_on_first_read(tmp_pa
     client, svc = client_for(tmp_path)
     iv = svc.store.create_interview(job_profile())
     rnd, _ = svc.store.start_theory_round(iv, draft())
+    user_id = svc.store.login_record("user@example.com")[0]
+    svc.store.set_owner(iv, user_id)
     r = client.get(f"/interviews/{iv}/rounds/{rnd.round_id}/question")
     assert r.status_code == 200 and r.json()["kind"] == "intro"
 
@@ -270,7 +273,7 @@ def test_a_round_resumes_after_a_server_restart(tmp_path):
     answer(client, iv, rid, "hello")
     for i in range(3):
         answer(client, iv, rid, f"answer {i}", index=i)
-    restarted = TestClient(create_app(build(tmp_path)))
+    restarted = TestClient(create_app(build(tmp_path)), cookies=client.cookies)
     q = restarted.get(f"/interviews/{iv}/rounds/{rid}/question").json()
     assert q["kind"] == "question" and q["index"] == 3
     for i in range(3, N):

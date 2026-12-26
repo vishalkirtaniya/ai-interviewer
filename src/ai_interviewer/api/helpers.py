@@ -3,14 +3,17 @@ from contextlib import contextmanager
 from datetime import timedelta
 from typing import Literal
 
+from ai_interviewer import bank
 from ai_interviewer.api.errors import ApiError, OutsideCorpusError
 from ai_interviewer.api.schemas import InterviewOut, NextRoundOut, StepOut
 from ai_interviewer.api.services import Services
 from ai_interviewer.budget import round_scope
 from ai_interviewer.config import settings
 from ai_interviewer.enums import RoundType
+from ai_interviewer.evals import checks as eval_checks
+from ai_interviewer.evals.core import collecting, emit
 from ai_interviewer.graph import StaleSubmissionError, Step
-from ai_interviewer.schemas import JobProfile, Round
+from ai_interviewer.schemas import JobProfile, QuestionBankDraft, Round
 from ai_interviewer.store import (
     BudgetExceededError,
     NotFoundError,
@@ -166,6 +169,17 @@ def current_step(svc: Services, rnd: Round) -> Step:
     return step
 
 
+def record_round(svc: Services, round_id: str, state: dict) -> None:
+    with collecting(svc.store, round_id):
+        emit(
+            "scoring",
+            lambda: eval_checks.scoring(
+                state["questions"], state["evaluations"], state["answers"], svc.store.get_result(round_id)
+            ),
+        )
+        emit("operations", lambda: eval_checks.operations(svc.store.usage(round_id)))
+
+
 def settle(
     svc: Services,
     rnd: Round,
@@ -184,6 +198,8 @@ def settle(
             )
         except RoundNotOpenError:
             pass
+        else:  # first completion only
+            record_round(svc, rnd.round_id, step.payload)
 
     return to_out(step)
 
@@ -208,15 +224,40 @@ def interview_out(
     )
 
 
+def compose_questions(svc: Services, profile: JobProfile, user_id: str) -> QuestionBankDraft:
+    """Pick from your questions; generate from the course only to fill what they cannot cover."""
+    published = svc.store.bank_questions()
+    if not published:
+        return svc.questions(profile)
+    p = profile.profile
+    topics = list(dict.fromkeys([*p.topics, *p.must_haves]))
+    seen = svc.store.seen_questions(user_id)
+    picked = bank.select(published, topics, p.level, seen, bank._embedder())
+    generated = []
+    if len(picked) < settings.QUESTION_COUNT:
+        try:
+            generated = svc.questions(profile).questions
+        except OutsideCorpusError:
+            raise OutsideCorpusError(
+                f"only {len(picked)} of your questions match this role, and the course cannot fill the rest"
+            ) from None
+    draft = bank.assemble(picked, generated, p.level)
+    emit("selection", lambda: eval_checks.selection(draft, picked, topics, p.level, seen))
+    return draft
+
+
 def start_round(
     svc: Services,
     interview_id: str,
     profile: JobProfile,
+    user_id: str,
 ) -> InterviewOut:
     round_id = new_round_id()
+    svc.store.set_owner(round_id, user_id)
 
-    with guard("Writing the questions", svc), round_scope(round_id):
-        draft = svc.questions(profile)
+    with guard("Writing the questions", svc), round_scope(round_id), collecting(svc.store, round_id):
+        draft = compose_questions(svc, profile, user_id)
+        emit("questions", lambda: eval_checks.question_bank(draft, profile.profile.level))
 
     rnd, bank = svc.store.start_theory_round(
         interview_id,

@@ -10,6 +10,8 @@ import unicodedata
 from pydantic import Field
 
 from ai_interviewer.config import settings
+from ai_interviewer.evals import checks as eval_checks
+from ai_interviewer.evals.core import emit
 from ai_interviewer.schemas import DraftModel, EvaluationDraft
 from ai_interviewer.structured import invoke_structured
 
@@ -96,7 +98,16 @@ def evaluate_answer(question: dict, answer: str, model) -> EvaluationDraft:
     points = question["rubric_points"]
     clean, tampered = sanitize_answer(answer)
 
+    subject = f"q{question['index'] + 1}" if "index" in question else ""
+
     if not clean:  # nothing left to judge, so no LLM call
+        emit(
+            "evaluation",
+            lambda: eval_checks.answer(
+                claimed=0, verified=0, tampered=tampered, score=settings.MIN_SCORE_SCALE, needs_followup=False
+            ),
+            subject,
+        )
         return EvaluationDraft(
             rubric_hits=[],
             score=settings.MIN_SCORE_SCALE,
@@ -140,6 +151,18 @@ def evaluate_answer(question: dict, answer: str, model) -> EvaluationDraft:
         summary = f"Covered {len(hits)} of {len(points)} key points."
     if tampered:
         summary = f"{summary} (Text addressed to the grader was ignored.)"
+
+    emit(
+        "evaluation",
+        lambda: eval_checks.answer(
+            claimed=len({h.point for h in reply.hits}),
+            verified=len(hits),
+            tampered=tampered,
+            score=score_from_hits(len(hits), len(points)),
+            needs_followup=reply.needs_followup,
+        ),
+        subject,
+    )
 
     return EvaluationDraft(
         rubric_hits=hits,

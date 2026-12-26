@@ -14,6 +14,7 @@ from ai_interviewer.api.helpers import (
     settle,
     to_out,
 )
+from ai_interviewer.api.routes.auth import UserDep, require_owner
 from ai_interviewer.api.schemas import (
     AnswerIn,
     QuestionResultOut,
@@ -23,6 +24,7 @@ from ai_interviewer.api.schemas import (
 )
 from ai_interviewer.api.services import ServicesDep
 from ai_interviewer.config import settings
+from ai_interviewer.evals.core import collecting
 
 router = APIRouter(tags=["rounds"])
 
@@ -35,7 +37,9 @@ def question(
     interview_id: str,
     round_id: str,
     svc: ServicesDep,
+    user: UserDep,
 ):
+    require_owner(svc, user, interview_id, "round")
     rnd = owned_round(
         svc,
         interview_id,
@@ -54,8 +58,10 @@ def answer(
     round_id: str,
     body: AnswerIn,
     svc: ServicesDep,
+    user: UserDep,
     idempotency_key: Annotated[str, Header(min_length=8, max_length=100)],
 ):
+    require_owner(svc, user, interview_id, "round")
     rnd = owned_round(
         svc,
         interview_id,
@@ -86,7 +92,7 @@ def answer(
                     "Idempotent-Replay": "true",
                 },
             )
-        with guard("Scoring your answer", svc, round_id):
+        with guard("Scoring your answer", svc, round_id), collecting(svc.store, round_id):
             step = svc.runner.submit(
                 round_id,
                 body.text,
@@ -108,7 +114,9 @@ def retry(
     interview_id: str,
     round_id: str,
     svc: ServicesDep,
+    user: UserDep,
 ):
+    require_owner(svc, user, interview_id, "round")
     rnd = owned_round(
         svc,
         interview_id,
@@ -126,7 +134,7 @@ def retry(
                 to_out(now),
             )
 
-        with guard("Scoring your answer", svc, round_id):
+        with guard("Scoring your answer", svc, round_id), collecting(svc.store, round_id):
             step = svc.runner.retry(round_id)
 
         return settle(svc, rnd, step)
@@ -140,7 +148,9 @@ def result(
     interview_id: str,
     round_id: str,
     svc: ServicesDep,
+    user: UserDep,
 ):
+    require_owner(svc, user, interview_id, "round")
     rnd = owned_round(
         svc,
         interview_id,

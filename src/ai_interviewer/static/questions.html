@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questions · AI Interviewer</title>
+<style>
+      :root {
+        --bg: #fafaf9;
+        --fg: #1c1917;
+        --muted: #57534e;
+        --card: #fff;
+        --line: #d6d3d1;
+        --accent: #1d4ed8;
+        --accent-fg: #fff;
+        --good: #15803d;
+        --bad: #b91c1c;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14120f;
+          --fg: #f5f5f4;
+          --muted: #a8a29e;
+          --card: #1f1c19;
+          --line: #44403c;
+          --accent: #60a5fa;
+          --accent-fg: #0b1220;
+          --good: #4ade80;
+          --bad: #f87171;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 24px 16px 64px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin: 0;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin: 24px 0 8px;
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 20px;
+        margin-top: 16px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin: 14px 0 4px;
+      }
+      textarea,
+      input,
+      select {
+        width: 100%;
+        font: inherit;
+        color: inherit;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+      }
+      textarea {
+        min-height: 140px;
+        resize: vertical;
+      }
+      textarea[readonly] {
+        opacity: 0.8;
+      }
+      button {
+        font: inherit;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--fg);
+        border-radius: 8px;
+        padding: 9px 16px;
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        color: var(--accent-fg);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      button.listening {
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 12px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .notice {
+        min-height: 1.4em;
+        margin: 12px 0 0;
+        color: var(--muted);
+      }
+      .notice.error {
+        color: var(--bad);
+      }
+      .progress {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin: 0 0 6px;
+      }
+      .prompt {
+        font-size: 1.15rem;
+        margin: 0 0 12px;
+        white-space: pre-wrap;
+      }
+      .verdict {
+        font-size: 2rem;
+        font-weight: 700;
+        margin: 0;
+      }
+      .verdict.pass {
+        color: var(--good);
+      }
+      .verdict.fail {
+        color: var(--bad);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      ul {
+        margin: 4px 0 0;
+        padding-left: 20px;
+      }
+      .check {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 400;
+        margin: 0;
+      }
+      .check input {
+        width: auto;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    details{border-bottom:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;overflow-wrap:anywhere}
+.answer{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Questions</h1><a href="/" style="color:var(--accent)">Back to the interview</a></header>
+<p id="notice" class="notice" role="status" style="white-space:pre-wrap"></p>
+<section>
+  <label for="file">Upload a JSON file (id, category, difficulty, question, answer)</label>
+  <input id="file" type="file" accept=".json,application/json">
+  <p class="muted">New IDs are added and matching IDs are updated. Nothing is removed.</p>
+</section>
+<section id="review" hidden>
+  <h2 style="margin-top:0">Review before publishing</h2>
+  <p class="muted">One key point per line, 3 to 5 lines. Answers are scored against these.</p>
+  <div id="items"></div>
+  <div class="row"><button id="publish" class="primary" type="button">Publish questions</button></div>
+</section>
+<section><h2 style="margin-top:0">Published</h2><p id="total"></p>
+<table><thead><tr><th>Topic</th><th>Easy</th><th>Medium</th><th>Hard</th></tr></thead><tbody id="rows"></tbody></table></section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+let current = null;
+function say(text, bad) { $("notice").textContent = text; $("notice").className = "notice" + (bad ? " error" : ""); }
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  if (res.status === 401) location.href = "/login";
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : res.statusText);
+  return data;
+}
+const fail = (e) => say(e.message, true);
+async function refresh() {
+  const b = await api("/api/bank");
+  $("total").textContent = b.total ? b.total + " questions" : "No questions yet. Upload a file to start.";
+  $("rows").replaceChildren(...Object.entries(b.categories).map(([name, n]) => {
+    const tr = el("tr");
+    [name, n.easy || 0, n.medium || 0, n.hard || 0].forEach((v) => tr.append(el("td", String(v))));
+    return tr;
+  }));
+  if (b.pending) await preview(b.pending);
+  else $("review").hidden = true;
+}
+async function preview(id) {
+  const u = await api("/api/bank/uploads/" + encodeURIComponent(id));
+  current = id;
+  const done = u.items.filter((q) => q.key_points.length).length;
+  if (u.status === "drafting") {
+    say(`Drafting key points: ${done} of ${u.items.length} ready. If this stops moving, upload the file again.`);
+    $("review").hidden = true;
+    setTimeout(() => current === id && preview(id).catch(fail), 3000);
+    return;
+  }
+  say(`${u.items.length} new or changed questions to review.`);
+  $("review").hidden = false;
+  $("items").replaceChildren(...u.items.map((q) => {
+    const d = el("details"); d.dataset.id = q.id; d.open = q.weak || !q.key_points.length;
+    const flag = !q.key_points.length ? " Needs key points." : q.weak ? " Check the key points." : "";
+    const points = el("textarea"); points.value = q.key_points.join("\n"); points.setAttribute("aria-label", "Key points");
+    const box = el("input"); box.type = "checkbox"; box.checked = q.core;
+    const core = el("label", undefined, "check"); core.append(box, "Core question (scoring zero fails the round)");
+    d.append(el("summary", `${q.id}: ${q.question}${flag}`),
+      el("p", `${q.status}, ${q.category}, ${q.difficulty}. Key points from: ${q.source || "your file or an earlier review"}`, "muted"),
+      el("p", q.answer, "answer muted"), points, core);
+    return d;
+  }));
+}
+$("file").onchange = async () => {
+  const file = $("file").files[0];
+  if (!file) return;
+  try {
+    let items;
+    try { items = JSON.parse(await file.text()); } catch { throw new Error("That file is not valid JSON."); }
+    if (!Array.isArray(items)) throw new Error("The file must hold a list of questions.");
+    const r = await api("/api/bank/uploads", {items});
+    if (r.upload_id) await preview(r.upload_id);
+    else say("Nothing to change. Every question is already published.");
+  } catch (e) { fail(e); }
+  $("file").value = "";
+};
+$("publish").onclick = async () => {
+  const edits = {};
+  for (const d of $("items").children)
+    edits[d.dataset.id] = {key_points: d.querySelector("textarea").value.split("\n").filter((s) => s.trim()), core: d.querySelector("input").checked};
+  $("publish").disabled = true;
+  try {
+    const r = await api(`/api/bank/uploads/${encodeURIComponent(current)}/publish`, {edits});
+    await refresh();
+    say(`Published ${r.published} questions.` + (r.embedded ? "" : " Matching will use keywords because no embeddings were saved."));
+    scrollTo(0, 0);
+  } catch (e) { fail(e); scrollTo(0, 0); }
+  $("publish").disabled = false;
+};
+refresh().catch(fail);
+</script>
+</body>
+</html>

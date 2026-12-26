@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eval results · AI Interviewer</title>
+<style>
+:root{--bg:#fafaf9;--fg:#1c1917;--muted:#57534e;--card:#fff;--line:#d6d3d1;--accent:#1d4ed8;--accent-fg:#fff;--pass:#15803d;--warn:#a16207;--fail:#b91c1c;--skip:#78716c}
+@media (prefers-color-scheme:dark){:root{--bg:#14120f;--fg:#f5f5f4;--muted:#a8a29e;--card:#1f1c19;--line:#44403c;--accent:#60a5fa;--accent-fg:#0b1220;--pass:#4ade80;--warn:#facc15;--fail:#f87171;--skip:#a8a29e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.1rem;margin:28px 0 8px}
+a{color:var(--accent)}
+header,.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.row{justify-content:flex-start;margin:12px 0}
+button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true],button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.muted{color:var(--muted);font-size:.9rem}
+.pass{--s:var(--pass)}.warn{--s:var(--warn)}.fail{--s:var(--fail)}.skip,.none{--s:var(--skip)}
+.status{color:var(--s);font-weight:700}
+#pipeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:2px;margin:16px 0;padding:0;list-style:none}
+#pipeline li{border-top:6px solid var(--s);background:var(--card);padding:6px 8px;font-size:.9rem}
+#list button{display:flex;justify-content:space-between;gap:12px;width:100%;margin-bottom:6px;text-align:left;flex-wrap:wrap}
+details{border-bottom:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;overflow-wrap:anywhere}
+details ul{margin:6px 0;padding-left:18px}
+li{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Eval results</h1><a href="/">Back to the interview</a></header>
+<div class="row" role="group" aria-label="What to show">
+  <button id="tabRounds" type="button">Interviews</button>
+  <button id="tabRuns" type="button">Test runs</button>
+</div>
+<section id="runner" hidden>
+  <div class="row">
+    <label>Suite <select id="suite"><option value="">All suites</option></select></label>
+    <label><input id="live" type="checkbox"> Call models too (uses your API quota)</label>
+    <button id="run" class="primary" type="button">Run tests</button>
+  </div>
+</section>
+<p id="notice" role="status" class="muted"></p>
+<div id="list"></div>
+<section id="detail" hidden>
+  <h2 id="title"></h2>
+  <p id="summary" class="muted"></p>
+  <ol id="pipeline"></ol>
+  <div class="row" id="reviewRow" hidden><button id="review" class="primary" type="button">Run model review</button><span class="muted">Three model calls grade the questions, scores and feedback.</span></div>
+  <div id="records"></div>
+</section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const STAGES = ["clean","chunking","index","profile","profiler","retrieval","selection","upload","grounding","questions","speech","evaluation","judge","scoring","feedback","operations","judge_questions","judge_answers","judge_feedback"];
+const NAMES = {selection:"Question selection",upload:"Question upload",profile:"Job profile",profiler:"Job profile",grounding:"Source grounding",evaluation:"Answer scoring",judge:"Answer scoring",chunking:"Chunking",clean:"Cleaning",index:"Index",operations:"Cost and errors",judge_questions:"Question review",judge_answers:"Score review",judge_feedback:"Feedback review"};
+const name = (s) => NAMES[s] || s[0].toUpperCase() + s.slice(1);
+const WORDS = {pass:"Passed",warn:"Warning",fail:"Failed",skip:"Skipped"};
+const counts = (s) => s ? Object.entries(s).filter(([, n]) => n).map(([k, n]) => `${n} ${WORDS[k].toLowerCase()}`).join(", ") : "";
+let data = null, tab = "rounds", open = null, timer = null;
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  if (res.status === 401) location.href = "/login";
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof json.detail === "string" ? json.detail : res.statusText);
+  return json;
+}
+const fail = (e) => { $("notice").textContent = e.message; };
+
+function renderList() {
+  $("tabRounds").setAttribute("aria-pressed", tab === "rounds");
+  $("tabRuns").setAttribute("aria-pressed", tab === "runs");
+  $("runner").hidden = tab !== "runs";
+  const items = data[tab];
+  $("notice").textContent = items.length ? "" : tab === "rounds"
+    ? "No interviews have been checked yet. Play a round and its results appear here."
+    : "No test runs yet. Press Run tests to start one.";
+  $("list").replaceChildren(...items.map((it) => {
+    const b = el("button");
+    b.type = "button";
+    const label = `${new Date(it.at || it.created_at).toLocaleString()}, ` + (tab === "rounds"
+      ? `${it.round_id}${it.finished ? "" : " (not finished)"}`
+      : `${it.suites.replaceAll(",", ", ")} (${it.mode === "live" ? "with models" : "code only"})`);
+    const s = it.summary || {};
+    b.append(el("span", label), el("span", it.status === "running" ? "Running" : it.status === "error" ? "Run crashed" : counts(s),
+      "status " + (s.fail || it.status === "error" ? "fail" : s.warn ? "warn" : s.pass ? "pass" : "skip")));
+    b.onclick = () => show(tab === "rounds" ? it.round_id : it.run_id).catch(fail);
+    return b;
+  }));
+}
+
+function renderDetail(title, records, note) {
+  $("detail").hidden = false;
+  $("title").textContent = title;
+  const total = {pass:0, warn:0, fail:0, skip:0};
+  records.forEach((r) => total[r.status]++);
+  $("summary").textContent = [counts(total), note].filter(Boolean).join(". ");
+  const sorted = [...records].sort((a, b) => STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage));
+  const stages = new Map();
+  for (const r of sorted) (stages.get(r.stage) || stages.set(r.stage, []).get(r.stage)).push(r);
+  $("pipeline").replaceChildren(...[...stages].map(([stage, rs]) => {
+    const worst = ["fail","warn","pass","skip"].find((s) => rs.some((r) => r.status === s));
+    const li = el("li", undefined, worst);
+    li.append(el("div", name(stage)), el("div", WORDS[worst], "status"));
+    return li;
+  }));
+  $("records").replaceChildren(...sorted.map((r) => {
+    const d = el("details");
+    d.open = r.status === "fail";
+    const s = el("summary");
+    s.append(el("span", WORDS[r.status] + " ", "status " + r.status), el("span", `${name(r.stage)} ${r.subject}`));
+    const ul = el("ul");
+    for (const c of r.checks) {
+      const state = r.status === "skip" ? "skip" : c.passed ? "pass" : c.severity === "warn" ? "warn" : "fail";
+      const li = el("li");
+      li.append(el("span", WORDS[state] + ": ", "status " + state), el("span", c.name.replaceAll("_", " ") + (c.detail ? `. ${c.detail}` : "")));
+      ul.append(li);
+    }
+    const metrics = Object.entries(r.metrics || {}).map(([k, v]) => `${k.replaceAll("_", " ")}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join("; ");
+    d.append(s, ul, el("div", metrics, "muted"));
+    return d;
+  }));
+}
+
+async function show(id) {
+  clearTimeout(timer);
+  open = id;
+  if (id.startsWith("rnd")) {
+    const r = await api("/api/evals/rounds/" + encodeURIComponent(id));
+    if (open !== id) return;
+    history.replaceState(null, "", "#" + id);
+    renderDetail("Round " + id, r.records, r.finished ? "" : "Answer results appear when the round is finished");
+    $("reviewRow").hidden = !(r.finished && data.has_key);
+  } else {
+    const r = await api("/api/evals/runs/" + encodeURIComponent(id));
+    if (open !== id) return;
+    $("reviewRow").hidden = true;
+    renderDetail("Test run", (r.report && r.report.records) || [], r.status === "running" ? "Still running" : (r.report && r.report.error) || "");
+    if (r.status === "running") timer = setTimeout(() => show(id).catch(fail), 2000);
+    else refresh().catch(fail);
+  }
+}
+
+async function refresh() {
+  data = await api("/api/evals/overview");
+  if ($("suite").options.length === 1) data.suites.forEach((s) => $("suite").add(new Option(name(s), s)));
+  $("live").disabled = !data.has_key;
+  $("tabRuns").hidden = !data.is_admin;
+  renderList();
+}
+function pick(next) { tab = next; open = null; clearTimeout(timer); $("detail").hidden = true; history.replaceState(null, "", "/evals"); renderList(); }
+$("tabRounds").onclick = () => pick("rounds");
+$("tabRuns").onclick = () => pick("runs");
+$("run").onclick = async () => {
+  $("run").disabled = true;
+  try {
+    const { run_id } = await api("/api/evals/runs", {suites: $("suite").value ? [$("suite").value] : [], live: $("live").checked});
+    await refresh();
+    await show(run_id);
+  } catch (e) { fail(e); } finally { $("run").disabled = false; }
+};
+$("review").onclick = async () => {
+  const id = open;
+  $("review").disabled = true;
+  $("notice").textContent = "Reviewing. This can take a minute on a free model.";
+  try { await api(`/api/evals/rounds/${encodeURIComponent(id)}/review`, {}); await refresh(); await show(id); }
+  catch (e) { await show(id).catch(() => {}); fail(e); }
+  finally { $("review").disabled = false; }
+};
+refresh().then(() => { if (location.hash.length > 1) return show(location.hash.slice(1)); }).catch(fail);
+</script>
+</body>
+</html>

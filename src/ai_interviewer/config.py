@@ -145,6 +145,16 @@ class Settings:  # all project settings in one place
     ROUND_CALL_BUDGET: int = 25
     ROUND_TOKEN_BUDGET: int = 125_000
 
+    # --- your own questions: how close a job topic must be to count (cosine similarity) ---
+    BANK_MIN_SIMILARITY: float = 0.3
+
+    # --- accounts; set SIGNUPS_ENABLED=0 once everyone who needs an account has one ---
+    SIGNUPS_ENABLED: bool = field(default_factory=lambda: os.getenv("SIGNUPS_ENABLED", "1") != "0")
+    SESSION_TTL_DAYS: int = 7
+
+    # --- eval dashboard (/evals); set EVALS_ENABLED=0 to switch it off ---
+    EVALS_ENABLED: bool = field(default_factory=lambda: os.getenv("EVALS_ENABLED", "1") != "0")
+
     # --- M11 voice (Kokoro text to speech, runs on this machine) ---
     TTS_ENABLED: bool = field(default_factory=lambda: os.getenv("TTS_ENABLED", "1") != "0")
     TTS_DIR: Path = BASE_DIR / "data" / "tts"  # the model files are downloaded here

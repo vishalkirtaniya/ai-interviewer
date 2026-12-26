@@ -7,6 +7,8 @@ It cannot change the score, which is computed in scoring.py.
 import json
 
 from ai_interviewer.config import settings
+from ai_interviewer.evals import checks as eval_checks
+from ai_interviewer.evals.core import emit
 from ai_interviewer.schemas import FeedbackDraft, RoundResult
 from ai_interviewer.scoring import ScoreCard, aggregate
 from ai_interviewer.structured import invoke_structured
@@ -46,11 +48,13 @@ def write_feedback(questions: list[dict], evaluations: list[dict], model) -> Fee
 
 def build_round_result(state: dict, model) -> RoundResult:
     card: ScoreCard = aggregate(state["questions"], state["evaluations"])
+    draft = write_feedback(state["questions"], state["evaluations"], model)
+    emit("feedback", lambda: eval_checks.feedback(draft, state["questions"], state["evaluations"]))
     return RoundResult(
         round_id=state["round_id"],
         weighted_total=card.weighted_total,
         core_failed=card.core_failed,
-        feedback=write_feedback(state["questions"], state["evaluations"], model),
+        feedback=draft,
     )
 
 

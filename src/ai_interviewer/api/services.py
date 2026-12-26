@@ -9,6 +9,8 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from ai_interviewer.config import settings
+from ai_interviewer.evals import checks as eval_checks
+from ai_interviewer.evals.core import emit
 from ai_interviewer.graph import (
     InterviewRunner,
     make_checkpointer,
@@ -82,10 +84,14 @@ def corpus_questions(profile: JobProfile) -> QuestionBankDraft:
         p.level,
     )
 
+    emit("retrieval", lambda: eval_checks.retrieval(retrieval, p.level))
+
     if retrieval.abstain:
         raise OutsideCorpusError(retrieval.reason)
 
-    return generate_questions(p.level, retrieval)
+    draft = generate_questions(p.level, retrieval)
+    emit("grounding", lambda: eval_checks.grounding(draft, retrieval.evidence))
+    return draft
 
 
 @lru_cache(maxsize=1)

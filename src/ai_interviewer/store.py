@@ -1,7 +1,9 @@
 """M8: SQLite persistence and the round ID gate. Plain Python, no LangChain."""
 
+import json
 import secrets
 import sqlite3
+from collections import Counter
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from enum import Enum
@@ -57,6 +59,26 @@ _SCHEMA = (
     "CREATE TABLE IF NOT EXISTS idempotency ("
     " round_id TEXT NOT NULL, key TEXT NOT NULL, request_hash TEXT NOT NULL,"
     " response TEXT NOT NULL, PRIMARY KEY (round_id, key))",
+    # evals: scope is a round or interview ID; re-running a step replaces its record
+    "CREATE TABLE IF NOT EXISTS eval_records ("
+    " scope TEXT NOT NULL, stage TEXT NOT NULL, subject TEXT NOT NULL, created_at TEXT NOT NULL,"
+    " record TEXT NOT NULL, PRIMARY KEY (scope, stage, subject))",
+    # accounts
+    "CREATE TABLE IF NOT EXISTS users ("
+    " user_id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,"
+    " is_admin INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS sessions ("
+    " token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(user_id),"
+    " expires_at TEXT NOT NULL)",
+    # which user an interview or round belongs to
+    "CREATE TABLE IF NOT EXISTS owners (item_id TEXT PRIMARY KEY, user_id TEXT NOT NULL)",
+    # your own questions, and uploads waiting for review
+    "CREATE TABLE IF NOT EXISTS bank_questions (question_id TEXT PRIMARY KEY, record TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS bank_uploads ("
+    " upload_id TEXT PRIMARY KEY, status TEXT NOT NULL, created_at TEXT NOT NULL, record TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS eval_runs ("
+    " run_id TEXT PRIMARY KEY, suites TEXT NOT NULL, mode TEXT NOT NULL, status TEXT NOT NULL,"
+    " created_at TEXT NOT NULL, report TEXT)",
 )
 
 
@@ -116,6 +138,11 @@ class RoundIdRefused(Exception):
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _run(row) -> dict:
+    keys = ("run_id", "suites", "mode", "status", "created_at")
+    return {**dict(zip(keys, row)), "report": json.loads(row[5]) if row[5] else None}
 
 
 class Store:
@@ -446,6 +473,168 @@ class Store:
             estimated_calls=sum(r[6] for r in rows),
             by_role=by_role,
         )
+
+    # accounts
+    def create_user(self, email: str, password_hash: str) -> str | None:
+        """The new user's ID, or None if the email is taken."""
+        user_id = f"usr_{secrets.token_urlsafe(12)}"
+        try:
+            with self._write() as c:
+                c.execute(
+                    "INSERT INTO users VALUES (?, ?, ?, 0, ?)",
+                    (user_id, email, password_hash, _now().isoformat()),
+                )
+        except sqlite3.IntegrityError:
+            return None
+        return user_id
+
+    def login_record(self, email: str) -> tuple[str, str] | None:
+        with self._read() as c:
+            return c.execute(
+                "SELECT user_id, password_hash FROM users WHERE email = ?", (email,)
+            ).fetchone()
+
+    def make_admin(self, email: str) -> bool:
+        with self._write() as c:
+            return c.execute("UPDATE users SET is_admin = 1 WHERE email = ?", (email,)).rowcount > 0
+
+    def add_session(self, token_hash: str, user_id: str, expires_at: datetime) -> None:
+        with self._write() as c:
+            c.execute("DELETE FROM sessions WHERE expires_at <= ?", (_now().isoformat(),))
+            c.execute(
+                "INSERT INTO sessions VALUES (?, ?, ?)",
+                (token_hash, user_id, expires_at.isoformat()),
+            )
+
+    def session_user(self, token_hash: str) -> tuple[str, str, int] | None:
+        with self._read() as c:
+            return c.execute(
+                "SELECT u.user_id, u.email, u.is_admin FROM sessions s JOIN users u USING (user_id)"
+                " WHERE s.token_hash = ? AND s.expires_at > ?",
+                (token_hash, _now().isoformat()),
+            ).fetchone()
+
+    def delete_session(self, token_hash: str) -> None:
+        with self._write() as c:
+            c.execute("DELETE FROM sessions WHERE token_hash = ?", (token_hash,))
+
+    def set_owner(self, item_id: str, user_id: str) -> None:
+        with self._write() as c:
+            c.execute("INSERT OR IGNORE INTO owners VALUES (?, ?)", (item_id, user_id))
+
+    def owns(self, user_id: str, item_id: str) -> bool:
+        with self._read() as c:
+            return bool(
+                c.execute(
+                    "SELECT 1 FROM owners WHERE item_id = ? AND user_id = ?", (item_id, user_id)
+                ).fetchone()
+            )
+
+    # question bank
+    def bank_questions(self) -> list[dict]:
+        with self._read() as c:
+            rows = c.execute("SELECT record FROM bank_questions ORDER BY question_id").fetchall()
+        return [json.loads(r[0]) for r in rows]
+
+    def save_upload(self, upload_id: str, items: list[dict], status: str) -> None:
+        with self._write() as c:
+            c.execute(
+                "INSERT INTO bank_uploads VALUES (?, ?, ?, ?) ON CONFLICT(upload_id)"
+                " DO UPDATE SET status = excluded.status, record = excluded.record",
+                (upload_id, status, _now().isoformat(), json.dumps(items)),
+            )
+
+    def get_upload(self, upload_id: str) -> dict | None:
+        with self._read() as c:
+            row = c.execute(
+                "SELECT status, record FROM bank_uploads WHERE upload_id = ?", (upload_id,)
+            ).fetchone()
+        return {"upload_id": upload_id, "status": row[0], "items": json.loads(row[1])} if row else None
+
+    def pending_upload(self) -> str | None:
+        with self._read() as c:
+            row = c.execute(
+                "SELECT upload_id FROM bank_uploads WHERE status != 'published'"
+                " ORDER BY created_at DESC, rowid DESC LIMIT 1"
+            ).fetchone()
+        return row[0] if row else None
+
+    def publish_questions(self, items: list[dict], upload_id: str) -> None:
+        with self._write() as c:  # all or nothing
+            for q in items:
+                c.execute(
+                    "INSERT OR REPLACE INTO bank_questions VALUES (?, ?)", (q["id"], json.dumps(q))
+                )
+            c.execute("UPDATE bank_uploads SET status = 'published' WHERE upload_id = ?", (upload_id,))
+
+    def seen_questions(self, user_id: str) -> Counter:
+        """How often each of your questions was already put to this user."""
+        with self._read() as c:
+            rows = c.execute(
+                "SELECT record FROM question_banks JOIN owners o ON o.item_id ="
+                " (SELECT interview_id FROM rounds r WHERE r.round_id = question_banks.round_id)"
+                " WHERE o.user_id = ?",
+                (user_id,),
+            ).fetchall()
+        return Counter(
+            source[5:]
+            for (record,) in rows
+            for q in json.loads(record)["questions"]
+            for source in q["draft"]["source_chunk_ids"]
+            if source.startswith("bank:")
+        )
+
+    # evals
+    def save_evals(self, scope: str, records: list[dict]) -> None:
+        with self._write() as c:
+            for r in records:
+                c.execute(
+                    "INSERT OR REPLACE INTO eval_records VALUES (?, ?, ?, ?, ?)",
+                    (scope, r["stage"], r["subject"], _now().isoformat(), json.dumps(r)),
+                )
+
+    def get_evals(self, scope: str) -> list[dict]:
+        with self._read() as c:
+            rows = c.execute(
+                "SELECT record, created_at FROM eval_records WHERE scope = ? ORDER BY rowid", (scope,)
+            ).fetchall()
+        return [{**json.loads(r), "created_at": at} for r, at in rows]
+
+    def eval_scopes(self, user_id: str, limit: int = 50) -> list[tuple[str, str]]:
+        """(round ID, last activity), newest first. Interview IDs are never listed."""
+        with self._read() as c:
+            return c.execute(
+                "SELECT scope, MAX(created_at) AS at FROM eval_records"
+                " JOIN owners ON owners.item_id = scope"
+                " WHERE scope LIKE 'rnd%' AND user_id = ? GROUP BY scope ORDER BY at DESC LIMIT ?",
+                (user_id, limit),
+            ).fetchall()
+
+    def create_eval_run(self, run_id: str, suites: str, mode: str) -> None:
+        with self._write() as c:
+            c.execute(
+                "INSERT INTO eval_runs VALUES (?, ?, ?, 'running', ?, NULL)",
+                (run_id, suites, mode, _now().isoformat()),
+            )
+
+    def finish_eval_run(self, run_id: str, status: str, report: dict) -> None:
+        with self._write() as c:
+            c.execute(
+                "UPDATE eval_runs SET status = ?, report = ? WHERE run_id = ?",
+                (status, json.dumps(report), run_id),
+            )
+
+    def get_eval_run(self, run_id: str) -> dict | None:
+        with self._read() as c:
+            row = c.execute("SELECT * FROM eval_runs WHERE run_id = ?", (run_id,)).fetchone()
+        return _run(row) if row else None
+
+    def eval_runs(self, limit: int = 30) -> list[dict]:
+        with self._read() as c:
+            rows = c.execute(
+                "SELECT * FROM eval_runs ORDER BY created_at DESC LIMIT ?", (limit,)
+            ).fetchall()
+        return [_run(r) for r in rows]
 
     def get_idempotent(self, round_id: str, key: str) -> tuple[str, str] | None:
         """

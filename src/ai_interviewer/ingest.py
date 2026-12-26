@@ -11,6 +11,7 @@ from ai_interviewer.chunker import Chunk, build_chunks
 from ai_interviewer.clean import clean_lesson
 from ai_interviewer.config import settings
 from ai_interviewer.manifest import load_manifest
+from ai_interviewer.store import Store
 
 
 class IndexMisMatchError(RuntimeError):
@@ -225,6 +226,9 @@ def main() -> None:  # command-line entry point
         rebuild=args.rebuild,
     )  # run it
     print("done:", summary)  # report
+    from ai_interviewer.evals.offline import record_ingest
+
+    print("ingest evals:", record_ingest(Store(), summary))
 
 
 if __name__ == "__main__":  # run when executed directly

@@ -187,7 +187,12 @@
     <main>
       <header>
         <h1>AI Interviewer</h1>
-        <button id="reset" type="button" hidden>Start over</button>
+        <nav style="display: flex; gap: 14px; align-items: center">
+          <a href="/evals" style="color: var(--accent)">Eval results</a>
+          <a href="/questions" id="bankLink" hidden style="color: var(--accent)">Questions</a>
+          <button id="signout" type="button">Sign out</button>
+          <button id="reset" type="button" hidden>Start over</button>
+        </nav>
       </header>
       <p id="notice" class="notice" role="status" aria-live="polite"></p>
 
@@ -300,6 +305,7 @@
         <h2>Next round</h2>
         <p id="next"></p>
         <p class="muted" id="usage"></p>
+        <p><a id="evalLink" href="/evals" style="color: var(--accent)">See the quality checks for this round</a></p>
         <div class="row">
           <button id="retake" class="primary" type="button">
             Retake with new questions
@@ -386,6 +392,7 @@
         } catch {
           /* no body */
         }
+        if (res.status === 401) location.href = "/login";
         if (!res.ok) {
           const err = new Error(
             typeof (data && data.detail) === "string"
@@ -439,6 +446,7 @@
         const r = await api("GET", roundPath() + "/result");
         show("result");
         shownStepId = "";
+        $("evalLink").href = "/evals#" + r.round_id;
         const pct = Math.floor(r.weighted_total * 1000) / 10; // never rounds a fail up to the threshold
         const verdict = $("verdict");
         verdict.textContent = `${pct.toFixed(1)}%  ${r.passed ? "Passed" : "Not passed"}`;
@@ -580,6 +588,11 @@
             await api("POST", `/interviews/${session.interview_id}/rounds`),
           ),
         );
+      $("signout").onclick = async () => {
+        await fetch("/auth/signout", { method: "POST" });
+        saveSession(null);
+        location.href = "/login";
+      };
       $("reset").onclick = () => {
         if (!confirm("Leave this interview? You can start a new one.")) return;
         stopListening();
@@ -711,6 +724,7 @@
 
       // ---------- start: resume after a refresh ----------
       (async function init() {
+        api("GET", "/auth/me").then((me) => ($("bankLink").hidden = !me.is_admin), () => {});
         try {
           voiceAvailable = (await api("GET", "/voice")).available;
         } catch {

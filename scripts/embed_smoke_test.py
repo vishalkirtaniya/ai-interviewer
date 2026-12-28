@@ -14,7 +14,7 @@ from ai_interviewer.clean import clean_lesson  # cleaner
 from ai_interviewer.config import settings  # API key and app name
 from ai_interviewer.manifest import load_manifest  # lesson list
 
-MODEL = os.getenv("EMBEDDING_MODEL", "nvidia/nemotron-3.5-embed-1b:free")  # the model under test
+MODEL = os.getenv("EMBEDDING_MODEL", "nvidia/nemotron-3.5-embed-8b:free")  # the model under test
 EXPECTED_DIM = 2048  # the vector size we plan to build the index around
 URL = "https://openrouter.ai/api/v1/embeddings"  # OpenRouter's embeddings endpoint
 results: list[tuple[str, bool, str]] = []  # (check name, passed, detail)

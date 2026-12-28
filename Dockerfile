@@ -26,6 +26,7 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PATH=/opt/venv/bin:$PATH \
     PYTHONPATH=/app/src \
+    FASTEMBED_CACHE_PATH=/app/data/fastembed \
     ANONYMIZED_TELEMETRY=False
 
 RUN groupadd --gid 10001 app \

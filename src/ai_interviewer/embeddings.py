@@ -3,6 +3,7 @@ import time
 import urllib.error
 import urllib.request
 from typing import Callable
+from functools import lru_cache
 
 from langchain_core.embeddings import Embeddings
 from ai_interviewer.config import settings
@@ -36,6 +37,22 @@ def _http_post(payload: dict) -> dict:
     except urllib.error.HTTPError as exc:
         raise EmbeddingHTTPError(exc.code, exc.read().decode("utf-8", "replace")[:300]) from exc
 
+QUERY_PREFIX = "search_query: "
+
+
+@lru_cache(maxsize=1)
+def _local_model(name: str):
+    from fastembed import TextEmbedding
+
+    return TextEmbedding(name)
+
+
+def _local_post(payload: dict) -> dict:
+    texts = [
+        t if t.startswith(QUERY_PREFIX) else f"search_document: {t}" for t in payload["input"]
+    ]
+    vectors = _local_model(payload["model"]).embed(texts, batch_size=8)
+    return {"data": [{"index": i, "embedding": v.tolist()} for i, v in enumerate(vectors)]}
 
 class OpenRouterEmbeddings(Embeddings):
     def __init__(
@@ -50,7 +67,8 @@ class OpenRouterEmbeddings(Embeddings):
         self.model = model or settings.EMBEDDING_MODEL
         self.dim = dim or settings.EMBEDDING_DIM
         self.batch_size = batch_size or settings.EMBED_BATCH_SIZE
-        self._post = post or _http_post
+        self.is_local = self.model.startswith("nomic-ai/")
+        self._post = post or (_local_post if self.is_local else _http_post)
         self.max_retries = settings.EMBED_MAX_RETRIES if max_retries is None else max_retries
         self._sleep = sleep
 
@@ -71,6 +89,8 @@ class OpenRouterEmbeddings(Embeddings):
                 if attempt == self.max_retries:
                     raise RuntimeError(f"embeddings request failed: {exc}") from exc
             self._sleep(2 ** (attempt + 1))
+        if "data" not in data:
+            raise RuntimeError(f"embeddings request failed: {str(data)[:300]}")
         items = sorted(data["data"], key=lambda item: item["index"])
 
         vectors = [item["embedding"] for item in items]
@@ -88,6 +108,8 @@ class OpenRouterEmbeddings(Embeddings):
         return vectors
 
     def embed_query(self, text: str) -> list[float]:
+        if self.is_local:
+            text = QUERY_PREFIX + text
         return self.embed_documents([text])[0]
 
     def _embed_or_split(

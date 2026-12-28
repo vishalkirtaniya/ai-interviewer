@@ -45,3 +45,59 @@ p14-30,14,30,junior,capstone design + eval-first,corpus/p14-30/en.md,yes,Eval-Dr
 p14-27,14,27,junior,security + guardrails,corpus/p14-27/en.md,yes,Prompt Injection and the PVE Defense
 p11-10,11,10,junior,evals in ci + logging,corpus/p11-10/en.md,yes,Evaluation & Testing LLM Applications
 p00-07,0,7,junior,deploy,corpus/p00-07/en.md,yes,Docker for AI
+p07-01,7,1,junior,why transformers — the problems with rnns,corpus/p07-01/en.md,yes,Why Transformers — The Problems with RNNs
+p07-02,7,2,junior,self-attention from scratch,corpus/p07-02/en.md,yes,Self-Attention from Scratch
+p07-03,7,3,junior,multi-head attention,corpus/p07-03/en.md,yes,Multi-Head Attention
+p07-04,7,4,junior,positional encoding — sinusoidal;rope;alibi,corpus/p07-04/en.md,yes,"Positional Encoding — Sinusoidal, RoPE, ALiBi"
+p07-05,7,5,junior,the full transformer — encoder + decoder,corpus/p07-05/en.md,yes,The Full Transformer — Encoder + Decoder
+p07-06,7,6,junior,bert — masked language modeling,corpus/p07-06/en.md,yes,BERT — Masked Language Modeling
+p07-07,7,7,junior,gpt — causal language modeling,corpus/p07-07/en.md,yes,GPT — Causal Language Modeling
+p07-08,7,8,junior,t5;bart — encoder-decoder models,corpus/p07-08/en.md,yes,"T5, BART — Encoder-Decoder Models"
+p07-13,7,13,junior,scaling laws,corpus/p07-13/en.md,yes,Scaling Laws
+p10-01,10,1,junior,tokenizers — bpe;wordpiece;sentencepiece,corpus/p10-01/en.md,yes,"Tokenizers — BPE, WordPiece, SentencePiece"
+p10-02,10,2,junior,building a tokenizer from scratch,corpus/p10-02/en.md,yes,Building a Tokenizer from Scratch
+p10-04,10,4,junior,pre-training a mini gpt (124m),corpus/p10-04/en.md,yes,Pre-Training a Mini GPT (124M)
+p18-15,18,15,junior,indirect prompt injection,corpus/p18-15/en.md,yes,Indirect Prompt Injection
+p18-13,18,13,junior,many-shot jailbreaking,corpus/p18-13/en.md,yes,Many-Shot Jailbreaking
+p05-03,5,3,junior,word embeddings — word2vec from scratch,corpus/p05-03/en.md,yes,Word Embeddings — Word2Vec from Scratch
+p12-24,12,24,junior,multimodal rag and cross-modal retrieval,corpus/p12-24/en.md,yes,Multimodal RAG and Cross-Modal Retrieval
+p12-23,12,23,junior,colpali vision-native document rag,corpus/p12-23/en.md,yes,ColPali Vision-Native Document RAG
+p11-08,11,8,junior,fine-tuning with lora & qlora,corpus/p11-08/en.md,yes,Fine-Tuning with LoRA & QLoRA
+p10-06,10,6,junior,instruction tuning — sft,corpus/p10-06/en.md,yes,Instruction Tuning — SFT
+p10-07,10,7,junior,rlhf — reward model + ppo training,corpus/p10-07/en.md,yes,RLHF — Reward Model + PPO Training
+p10-08,10,8,junior,dpo — direct preference optimization,corpus/p10-08/en.md,yes,DPO — Direct Preference Optimization
+p10-10,10,10,junior,evaluation — benchmarks;evals;lm harness,corpus/p10-10/en.md,yes,"Evaluation — Benchmarks, Evals, LM Harness"
+p10-11,10,11,junior,quantization — int8;gptq;awq;gguf,corpus/p10-11/en.md,yes,"Quantization — INT8, GPTQ, AWQ, GGUF"
+p02-01,2,1,junior,what is machine learning — types & taxonomy,corpus/p02-01/en.md,yes,What Is Machine Learning — Types & Taxonomy
+p02-02,2,2,junior,linear regression from scratch,corpus/p02-02/en.md,yes,Linear Regression from Scratch
+p02-03,2,3,junior,logistic regression & classification,corpus/p02-03/en.md,yes,Logistic Regression & Classification
+p02-04,2,4,junior,decision trees & random forests,corpus/p02-04/en.md,yes,Decision Trees & Random Forests
+p02-05,2,5,junior,support vector machines,corpus/p02-05/en.md,yes,Support Vector Machines
+p02-06,2,6,junior,k-nearest neighbors & distance metrics,corpus/p02-06/en.md,yes,K-Nearest Neighbors & Distance Metrics
+p02-07,2,7,junior,unsupervised learning — k-means;dbscan,corpus/p02-07/en.md,yes,"Unsupervised Learning — K-Means, DBSCAN"
+p02-08,2,8,junior,feature engineering & selection,corpus/p02-08/en.md,yes,Feature Engineering & Selection
+p02-09,2,9,junior,model evaluation — metrics;cross-validation,corpus/p02-09/en.md,yes,"Model Evaluation — Metrics, Cross-Validation"
+p02-10,2,10,junior,bias;variance & the learning curve,corpus/p02-10/en.md,yes,"Bias, Variance & the Learning Curve"
+p02-11,2,11,junior,ensemble methods — boosting;bagging;stacking,corpus/p02-11/en.md,yes,"Ensemble Methods — Boosting, Bagging, Stacking"
+p02-12,2,12,junior,hyperparameter tuning & automl,corpus/p02-12/en.md,yes,Hyperparameter Tuning & AutoML
+p02-13,2,13,junior,ml pipelines & experiment tracking,corpus/p02-13/en.md,yes,ML Pipelines & Experiment Tracking
+p02-17,2,17,junior,handling imbalanced data,corpus/p02-17/en.md,yes,Handling Imbalanced Data
+p03-01,3,1,junior,the perceptron — where it all started,corpus/p03-01/en.md,yes,The Perceptron — Where It All Started
+p03-02,3,2,junior,multi-layer networks & forward pass,corpus/p03-02/en.md,yes,Multi-Layer Networks & Forward Pass
+p03-03,3,3,junior,backpropagation from scratch,corpus/p03-03/en.md,yes,Backpropagation from Scratch
+p03-04,3,4,junior,activation functions — relu;sigmoid;gelu & why,corpus/p03-04/en.md,yes,"Activation Functions — ReLU, Sigmoid, GELU & Why"
+p03-05,3,5,junior,loss functions — mse;cross-entropy;contrastive,corpus/p03-05/en.md,yes,"Loss Functions — MSE, Cross-Entropy, Contrastive"
+p03-06,3,6,junior,optimizers — sgd;momentum;adam;adamw,corpus/p03-06/en.md,yes,"Optimizers — SGD, Momentum, Adam, AdamW"
+p03-07,3,7,junior,regularization — dropout;weight decay;batchnorm,corpus/p03-07/en.md,yes,"Regularization — Dropout, Weight Decay, BatchNorm"
+p07-12,7,12,junior,kv cache;flash attention & inference optimization,corpus/p07-12/en.md,yes,"KV Cache, Flash Attention & Inference Optimization"
+p10-12,10,12,junior,inference optimization,corpus/p10-12/en.md,yes,Inference Optimization
+p07-16,7,16,junior,speculative decoding — draft;verify;repeat,corpus/p07-16/en.md,yes,"Speculative Decoding — Draft, Verify, Repeat"
+p17-04,17,4,junior,serving engine internals — pagedattention;continuous batching;chunked prefill,corpus/p17-04/en.md,yes,"Serving Engine Internals — PagedAttention, Continuous Batching, Chunked Prefill"
+p17-08,17,8,junior,inference metrics — ttft;tpot;itl;goodput;p99,corpus/p17-08/en.md,yes,"Inference Metrics — TTFT, TPOT, ITL, Goodput, P99"
+p11-15,11,15,junior,prompt caching & context caching,corpus/p11-15/en.md,yes,Prompt Caching & Context Caching
+p17-14,17,14,junior,prompt caching and semantic caching economics,corpus/p17-14/en.md,yes,Prompt Caching and Semantic Caching Economics
+p17-15,17,15,junior,batch apis — the 50% discount as industry standard,corpus/p17-15/en.md,yes,Batch APIs — the 50% Discount as Industry Standard
+p17-16,17,16,junior,model routing as a cost-reduction primitive,corpus/p17-16/en.md,yes,Model Routing as a Cost-Reduction Primitive
+p17-19,17,19,junior,ai gateways — litellm;portkey;kong;bifrost,corpus/p17-19/en.md,yes,"AI Gateways — LiteLLM, Portkey, Kong, Bifrost"
+p17-28,17,28,junior,self-hosted serving selection — matching engine to hardware and scale,corpus/p17-28/en.md,yes,Self-Hosted Serving Selection — Matching Engine to Hardware and Scale
+p11-13,11,13,junior,building a production llm application,corpus/p11-13/en.md,yes,Building a Production LLM Application

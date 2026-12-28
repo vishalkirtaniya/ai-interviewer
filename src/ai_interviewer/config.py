@@ -78,9 +78,9 @@ class Settings:  # all project settings in one place
     )  # fallback model id
     EMBEDDING_URL: str = "https://openrouter.ai/api/v1/embeddings"
     EMBEDDING_MODEL: str = field(
-        default_factory=lambda: os.getenv("EMBEDDING_MODEL", "nvidia/nemotron-3.5-embed-8b:free")
+        default_factory=lambda: os.getenv("EMBEDDING_MODEL", "nomic-ai/nomic-embed-text-v1.5-Q")
     )
-    EMBEDDING_DIM: int = 2048  # vector size, confirmed by the smoke test
+    EMBEDDING_DIM: int = 768  # vector size, confirmed by the smoke test
     EMBED_BATCH_SIZE: int = 32  # texts per embedding request
     EMBED_MAX_RETRIES: int = 4  # extra attempts after a temporary failure
     COLLECTION_NAME: str = (
@@ -246,15 +246,6 @@ class Settings:  # all project settings in one place
             raise ValueError(
                 "DUPLICATE_SIMILARITY must be in (0, 1] and QUESTION_TEMPERATURE in [0, 2]"
             )  # clear startup error
-
-    def require_api_key(
-        self,
-    ) -> str:  # call this where the chat model is created, not at import time
-        if not self.OPENROUTER_API_KEY:  # key missing or empty
-            raise RuntimeError(
-                "OPENROUTER_API_KEY is not set; add it to your .env file"
-            )  # clear, early error
-        return self.OPENROUTER_API_KEY  # hand back the key for the caller to use
         if self.MIN_CHUNK_TOKENS >= self.MAX_CHUNK_TOKENS:  # the size window must have a width
             raise ValueError(
                 "MIN_CHUNK_TOKENS must be below MAX_CHUNK_TOKENS"
@@ -285,7 +276,16 @@ class Settings:  # all project settings in one place
         if self.ROUND_ID_TTL_DAYS < 1:  # an ID must live at least a day
             raise ValueError("ROUND_ID_TTL_DAYS must be at least 1")  # clear error
         if self.ROUND_CALL_BUDGET < 1 or self.ROUND_TOKEN_BUDGET < 1:
-            raise ValueError("ROUND_CALL_BUDGET and ROUND_TOKEN_BUDGET must atleast be 1")
+            raise ValueError("ROUND_CALL_BUDGET and ROUND_TOKEN_BUDGET must be at least 1")
+
+    def require_api_key(
+        self,
+    ) -> str:  # call this where the chat model is created, not at import time
+        if not self.OPENROUTER_API_KEY:  # key missing or empty
+            raise RuntimeError(
+                "OPENROUTER_API_KEY is not set; add it to your .env file"
+            )  # clear, early error
+        return self.OPENROUTER_API_KEY  # hand back the key for the caller to use
 
 
 settings = Settings()  # one shared settings object for the whole app

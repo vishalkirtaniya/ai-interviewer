@@ -1,1 +1,1 @@
-{"embedding_model": "nvidia/nemotron-3.5-embed-8b:free", "embedding_dim": 2048}
+{"embedding_model": "nomic-ai/nomic-embed-text-v1.5-Q", "embedding_dim": 768}

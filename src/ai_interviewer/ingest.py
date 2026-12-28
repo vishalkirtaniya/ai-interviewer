@@ -170,30 +170,6 @@ def build_index(
         "indexed_total": collection.count(),
         "seconds": round(time.time() - started, 1),
     }  # summary=stale[i : i + 500])
-    todo = [c for c in chunks if c.chunk_id not in existing]
-
-    batch = settings.EMBED_BATCH_SIZE
-    for i in range(0, len(todo), batch):
-        group = todo[i : i + batch]
-        vectors = embedder.embed_documents([c.text for c in group])
-        collection.upsert(
-            ids=[c.chunk_id for c in group],
-            embeddings=vectors,
-            documents=[c.text for c in group],
-            metadatas=[c.metadata() for c in group],
-        )
-        print(f"    embedded {min(i + batch, len(todo))}/{len(todo)}")
-
-    write_chunks_jsonl(chunks, chunks_path)
-    return {
-        "lessons": len({c.lesson_id for c in chunks}),
-        "chunks": len(chunks),
-        "embedded": len(todo),
-        "kept": len(chunks) - len(todo),
-        "deleted_stale": len(stale),
-        "indexed_total": collection.count(),
-        "seconds": round(time.time() - started, 1),
-    }
 
 
 def main() -> None:  # command-line entry point

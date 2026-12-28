@@ -21,6 +21,7 @@ from ai_interviewer.store import (
     RoundNotOpenError,
     new_round_id,
 )
+from ai_interviewer.logging_utils import log_call
 
 log = logging.getLogger(__name__)
 
@@ -223,7 +224,7 @@ def interview_out(
         step=step,
     )
 
-
+@log_call
 def compose_questions(svc: Services, profile: JobProfile, user_id: str) -> QuestionBankDraft:
     """Pick from your questions; generate from the course only to fill what they cannot cover."""
     published = svc.store.bank_questions()
@@ -245,7 +246,7 @@ def compose_questions(svc: Services, profile: JobProfile, user_id: str) -> Quest
     emit("selection", lambda: eval_checks.selection(draft, picked, topics, p.level, seen))
     return draft
 
-
+@log_call
 def start_round(
     svc: Services,
     interview_id: str,

@@ -7,6 +7,7 @@ from functools import lru_cache
 
 from langchain_core.embeddings import Embeddings
 from ai_interviewer.config import settings
+from ai_interviewer.logging_utils import log_call
 
 RETRYABLE = {429, 500, 502, 503, 504}  # temporary problems worth retrying
 
@@ -72,6 +73,7 @@ class OpenRouterEmbeddings(Embeddings):
         self.max_retries = settings.EMBED_MAX_RETRIES if max_retries is None else max_retries
         self._sleep = sleep
 
+    @log_call
     def _request(self, texts: list[str]) -> list[list[float]]:
         payload = {"model": self.model, "input": texts}
         for attempt in range(self.max_retries + 1):

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Protocol
 
 from ai_interviewer.config import settings
+from ai_interviewer.logging_utils import log_call
 
 log = logging.getLogger(__name__)
 
@@ -110,6 +111,7 @@ class Voice:
         key = hashlib.sha256(f"{self.speaker.name}\n{spoken}".encode()).hexdigest()[:32]
         return self.cache_dir / f"{key}.wav"
 
+    @log_call
     def audio(self, text: str) -> bytes:
         spoken = prepare_text(text)
         if not spoken:

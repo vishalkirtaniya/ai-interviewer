@@ -15,6 +15,7 @@ from ai_interviewer.enums import Difficulty, Level
 from ai_interviewer.retrieval import tokenize
 from ai_interviewer.schemas import DraftModel, QuestionBankDraft, QuestionDraft
 from ai_interviewer.structured import invoke_structured
+from ai_interviewer.logging_utils import log_call
 
 log = logging.getLogger(__name__)
 MAX_ITEMS = 1000
@@ -164,7 +165,7 @@ def _fallback_points(answer: str) -> list[str]:
     parts = [" ".join(s.split()[:25]) for s in re.split(r"(?<=[.!?:])\s+|\n+", answer)]
     return clean_points(list(dict.fromkeys(p for p in parts if len(p.split()) >= 4))[:5]) or []
 
-
+@log_call
 def draft_points(store, upload_id: str, model=None, batch: int = 8) -> None:
     """Fill missing key points, saving after every batch."""
     upload = store.get_upload(upload_id)
@@ -211,7 +212,7 @@ def _embedder():
 
     return OpenRouterEmbeddings()
 
-
+@log_call
 def publish(store, upload_id: str, edits: dict, embedder=None) -> tuple[int, bool]:
     """Apply the admin's edits and publish. Returns (count, whether embeddings were saved)."""
     items = store.get_upload(upload_id)["items"]
@@ -273,7 +274,7 @@ def relevance(questions: list[dict], topics: list[str], embedder=None) -> list[d
         out.append(scores)
     return out
 
-
+@log_call
 def select(
     questions: list[dict], topics: list[str], level: Level, seen: Counter, embedder=None
 ) -> list[dict]:

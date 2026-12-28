@@ -2,6 +2,7 @@ from typing import TypeVar, Callable
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, ValidationError
 from ai_interviewer.config import settings
+from ai_interviewer.logging_utils import log_call
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -31,7 +32,7 @@ def _describe(exc: Exception) -> str:
         )[:800]
     return str(exc)[:800]
 
-
+@log_call
 def invoke_structured(
     model,
     system: str,

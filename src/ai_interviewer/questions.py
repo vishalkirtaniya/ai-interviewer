@@ -7,6 +7,7 @@ from ai_interviewer.enums import Difficulty, Level
 from ai_interviewer.retrieval import Hit, RetrievalResult, tokenize
 from ai_interviewer.schemas import QuestionBankDraft
 from ai_interviewer.structured import invoke_structured
+from ai_interviewer.logging_utils import log_call
 
 LEVEL_STYLE = {
     Level.JUNIOR: "Ask for definitions, the purpose of a technique, and simple why or when questions. Use plain language and one idea per question.",
@@ -196,7 +197,7 @@ def _resolve(draft: QuestionBankDraft, aliases: dict[str, Hit]) -> QuestionBankD
     ]
     return QuestionBankDraft(questions=questions)
 
-
+@log_call
 def generate_questions(level: Level, retrieval: RetrievalResult, model=None) -> QuestionBankDraft:
     if retrieval.abstain:
         raise ValueError(f"cannot write questions: {retrieval.reason}")

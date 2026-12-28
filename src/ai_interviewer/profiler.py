@@ -2,6 +2,7 @@ import re
 from dataclasses import dataclass
 
 from ai_interviewer.config import settings
+from ai_interviewer.logging_utils import log_call
 from ai_interviewer.enums import Level, LevelSource
 from ai_interviewer.schemas import JobProfile, JobProfileDraft
 from ai_interviewer.structured import invoke_structured
@@ -169,7 +170,7 @@ def _merge(
         confidence < settings.HIGH_LEVEL_CONFIDENCE,
     )
 
-
+@log_call
 def profile_job(
     job_description: str,
     must_haves: list[str] | None = None,

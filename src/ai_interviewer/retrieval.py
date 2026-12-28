@@ -7,6 +7,7 @@ from rank_bm25 import BM25Okapi  # keyword ranking
 from ai_interviewer.chunker import THEORY_SECTION_TYPES, Chunk
 from ai_interviewer.config import settings
 from ai_interviewer.enums import Level
+from ai_interviewer.logging_utils import log_call
 
 LEVEL_ORDER = {Level.JUNIOR: 0, Level.MID: 1, Level.SENIOR: 2}
 _TOKEN = re.compile(r"[a-z0-9]+(?:[-+.#][a-z0-9]+)*")
@@ -88,6 +89,7 @@ class HybridRetriever:
         ]
         return ids[: settings.CANDIDATES_PER_QUERY]
 
+    @log_call
     def search(self, query: str, level: Level) -> list[Hit]:
         levels = allowed_levels(level)
         vec = self._vector_ranking(query, levels)
@@ -107,7 +109,8 @@ class HybridRetriever:
             for cid, score in fused.items()
         ]
         return sorted(hits, key=lambda h: h.score, reverse=True)
-
+    
+    @log_call
     def retrieve(self, topics: list[str], level: Level) -> RetrievalResult:
         per_topic: list[TopicEvidence] = []
         for topic in topics:

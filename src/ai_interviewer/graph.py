@@ -11,6 +11,7 @@ from langgraph.types import Command, interrupt  # pause for the candidate, and r
 from ai_interviewer.config import settings  # limits and switches
 from ai_interviewer.schemas import EvaluationDraft, QuestionBank, RoundResult  # validated models
 from ai_interviewer.budget import round_scope
+from ai_interviewer.logging_utils import log_call
 
 INTRO = (  # the interviewer's opening, written by us so it costs no LLM call
     "Hello, I'm your AI interviewer today. This is a {level}-level theory round with {n} questions. "
@@ -225,6 +226,7 @@ class InterviewRunner:  # the simple interface the API will use
     ) -> Step:  # safe to call any time, for example after a page refresh
         return self._step(round_id)  # reads only
 
+    @log_call
     def start(
         self, round_id: str, level: str, bank: QuestionBank
     ) -> Step:  # begin a round and return the introduction
@@ -238,6 +240,7 @@ class InterviewRunner:  # the simple interface the API will use
         )  # runs until the first pause
         return self._step(round_id)  # the introduction
 
+    @log_call
     def submit(
         self, round_id: str, text: str, question_index: int | None = None
     ) -> Step:  # give the candidate's answer
@@ -262,6 +265,7 @@ class InterviewRunner:  # the simple interface the API will use
             )  # resume: scores the answer, then asks the next question
         return self._step(round_id)  # what comes next
 
+    @log_call
     def retry(
         self, round_id: str
     ) -> Step:  # continue after a failed step, for example an evaluator error

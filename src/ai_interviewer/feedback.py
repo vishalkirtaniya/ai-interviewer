@@ -12,6 +12,7 @@ from ai_interviewer.evals.core import emit
 from ai_interviewer.schemas import FeedbackDraft, RoundResult
 from ai_interviewer.scoring import ScoreCard, aggregate
 from ai_interviewer.structured import invoke_structured
+from ai_interviewer.logging_utils import log_call
 
 SYSTEM_PROMPT = (
     "You write feedback for a candidate after a theory interview, based only on the per-question "
@@ -45,7 +46,7 @@ def write_feedback(questions: list[dict], evaluations: list[dict], model) -> Fee
         model, SYSTEM_PROMPT, f"<records>\n{records}\n</records>", FeedbackDraft
     )
 
-
+@log_call
 def build_round_result(state: dict, model) -> RoundResult:
     card: ScoreCard = aggregate(state["questions"], state["evaluations"])
     draft = write_feedback(state["questions"], state["evaluations"], model)

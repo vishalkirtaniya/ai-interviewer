@@ -19,6 +19,7 @@ from ai_interviewer.profiler import ProfilerResult
 from ai_interviewer.schemas import JobProfile, QuestionBankDraft
 from ai_interviewer.store import Store
 from ai_interviewer.tts import Voice, default_voice
+from ai_interviewer.logging_utils import log_call
 
 
 class LockPool:
@@ -72,7 +73,7 @@ def _retriever():
         embedder,
     )
 
-
+@log_call
 def corpus_questions(profile: JobProfile) -> QuestionBankDraft:
     from ai_interviewer.api.errors import OutsideCorpusError
     from ai_interviewer.questions import generate_questions

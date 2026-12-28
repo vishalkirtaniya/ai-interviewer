@@ -14,6 +14,7 @@ from ai_interviewer.evals import checks as eval_checks
 from ai_interviewer.evals.core import emit
 from ai_interviewer.schemas import DraftModel, EvaluationDraft
 from ai_interviewer.structured import invoke_structured
+from ai_interviewer.logging_utils import log_call
 
 SYSTEM_PROMPT = (
     "You are a strict interview evaluator. You get a question, its numbered rubric points and the "
@@ -93,7 +94,7 @@ def score_from_hits(hits: int, points: int) -> int:
 def _clip(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 3].rstrip() + "..."
 
-
+@log_call
 def evaluate_answer(question: dict, answer: str, model) -> EvaluationDraft:
     points = question["rubric_points"]
     clean, tampered = sanitize_answer(answer)

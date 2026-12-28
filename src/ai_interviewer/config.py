@@ -103,8 +103,8 @@ class Settings:  # all project settings in one place
         BASE_DIR / "data" / "chunks.jsonl"
     )  # cleaned chunks saved for BM25 and rebuilds
 
-    MIN_SIMILARITY: float = 0.25
-    MIN_CANDIDATE_SIMILARITY: float = 0.10
+    MIN_SIMILARITY: float = 0.63
+    MIN_CANDIDATE_SIMILARITY: float = 0.55
     RRF_K: int = 60
     CANDIDATES_PER_QUERY: int = 20
     CHUNKS_PER_TOPIC: int = 4
@@ -146,7 +146,7 @@ class Settings:  # all project settings in one place
     ROUND_TOKEN_BUDGET: int = 125_000
 
     # --- your own questions: how close a job topic must be to count (cosine similarity) ---
-    BANK_MIN_SIMILARITY: float = 0.3
+    BANK_MIN_SIMILARITY: float = 0.63
 
     # --- accounts; set SIGNUPS_ENABLED=0 once everyone who needs an account has one ---
     SIGNUPS_ENABLED: bool = field(default_factory=lambda: os.getenv("SIGNUPS_ENABLED", "1") != "0")

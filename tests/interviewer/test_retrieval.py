@@ -97,7 +97,9 @@ def make_retriever(
         embedder,
         "test_chunks",
     )  # build the index
-    if overrides and monkeypatch:  # tweak limits for this test only
+    if monkeypatch:  # tweak limits for this test only
+        # cutoffs for the fake embedder, independent of the real model's
+        overrides = {"MIN_SIMILARITY": 0.25, "MIN_CANDIDATE_SIMILARITY": 0.10, **overrides}
         monkeypatch.setattr(
             "ai_interviewer.retrieval.settings", dataclasses.replace(settings, **overrides)
         )  # copy of the frozen settings

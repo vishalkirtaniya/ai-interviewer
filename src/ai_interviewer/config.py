@@ -78,7 +78,7 @@ class Settings:  # all project settings in one place
     )  # fallback model id
     EMBEDDING_URL: str = "https://openrouter.ai/api/v1/embeddings"
     EMBEDDING_MODEL: str = field(
-        default_factory=lambda: os.getenv("EMBEDDING_MODEL", "nvidia/nemotron-3.5-embed-1b:free")
+        default_factory=lambda: os.getenv("EMBEDDING_MODEL", "nvidia/nemotron-3.5-embed-8b:free")
     )
     EMBEDDING_DIM: int = 2048  # vector size, confirmed by the smoke test
     EMBED_BATCH_SIZE: int = 32  # texts per embedding request

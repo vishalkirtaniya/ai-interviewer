@@ -9,33 +9,21 @@ services:
     volumes:
       - interviewer-data:/app/data
     expose:
-      - "8000"                   # reachable by Caddy only, not published on the VM
+      - "8000"
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
 
-  caddy:
-    image: caddy:2-alpine
+  cloudflared:
+    image: cloudflare/cloudflared:latest
     restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
     depends_on:
       app:
         condition: service_healthy
-    ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
-      BASIC_AUTH_USER: ${BASIC_AUTH_USER:?set BASIC_AUTH_USER in .env}
-      BASIC_AUTH_HASH: ${BASIC_AUTH_HASH:?set BASIC_AUTH_HASH in .env}
-    volumes:
-      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
-    security_opt:
-      - no-new-privileges:true
 
 volumes:
   interviewer-data:
-  caddy-data:
-  caddy-config:

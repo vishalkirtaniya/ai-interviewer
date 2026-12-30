@@ -6,6 +6,14 @@ This project applies what I learnt from the [AI Engineering from Scratch](https:
 
 **Status:** Phase 1 (the theory round) is implemented end to end: job profiling, hybrid retrieval, question generation, the interview graph, scoring and feedback, saved rounds with round IDs, a per-round call budget, and a browser client. Technical and behavioural rounds are future work.
 
+## Live app
+
+| | URL |
+| --- | --- |
+| App | <https://interview.vishalkirtaniya.in> |
+| API | <https://api.vishalkirtaniya.in> |
+| API docs | <https://api.vishalkirtaniya.in/docs> |
+
 ## What it does
 
 1. Takes a job description and must-haves.
@@ -192,6 +200,7 @@ Scoring and the 80% gate are plain code, not LLM output.
 - Python 3.12 or newer
 - [`uv`](https://docs.astral.sh/uv/) to manage the environment
 - An [OpenRouter](https://openrouter.ai/) API key (the default models are free ones)
+- Node.js 22 or newer, for the frontend
 
 ### 1. Install
 
@@ -216,6 +225,9 @@ cp .env.example .env
 | `MODEL_PROFILER`, `MODEL_GENERATOR`, `MODEL_EVALUATOR`, `MODEL_FEEDBACK` | no          | Give one role its own model. Unset roles use `DEFAULT_MODEL`.                                             |
 | `EMBEDDING_MODEL`                                                        | no          | Embedding model. Defaults to `nvidia/nemotron-3.5-embed-1b:free`. Changing it means rebuilding the index. |
 | `APP_URL`, `APP_NAME`                                                    | no          | Sent to OpenRouter as the referrer and title headers.                                                     |
+| `CORS_ORIGINS`                                                           | no          | Comma-separated frontends allowed to call the API. Defaults to the live app and `http://localhost:3000`.  |
+| `SIGNUPS_ENABLED`                                                        | no          | Set to `0` to stop new accounts.                                                                          |
+| `TUNNEL_TOKEN`                                                           | deploy only | Cloudflare Tunnel token used by Docker Compose.                                                           |
 
 Limits and switches (pass mark, question count, call and token budget, round ID lifetime) live in `src/ai_interviewer/config.py`, not in `.env`:
 
@@ -241,11 +253,22 @@ The repo already contains the cleaned corpus, `data/manifest.csv`, `data/chunks.
 
 ### 5. Run the web app
 
+Start the API:
+
 ```
-uv run uvicorn ai_interviewer.api.main:app --reload
+uv run uvicorn ai_interviewer.api.main:app --reload --port 8000
 ```
 
-Open <http://127.0.0.1:8000>, paste a job description and start. Interactive API docs are at <http://127.0.0.1:8000/docs>. Use `--port 8001` if the port is taken.
+In a second terminal, start the frontend:
+
+```
+cd frontend
+npm install
+echo "NEXT_PUBLIC_API_URL=http://localhost:8000" > .env.local
+npm run dev
+```
+
+Open <http://localhost:3000>, create an account, paste a job description and start. Use `localhost`, not `127.0.0.1`, or the login cookie will not be sent. API docs are at <http://localhost:8000/docs>.
 
 Writing the questions takes a minute or two on a free model, so the first screen waits while it works. A refresh mid-round resumes where you stopped.
 
@@ -280,6 +303,66 @@ To start fresh, stop the server and delete `data/interviewer.db` and `data/check
 | "Scoring did not finish" in the browser               | A model call failed (free models are often busy). Your answers are saved; click **Retry**.             |
 | `call budget reached` or `token budget reached`       | Raise `ROUND_CALL_BUDGET` or `ROUND_TOKEN_BUDGET` in `config.py`, restart, then click **Retry**.       |
 | "This job is outside the course material"             | The description's topics are not in the corpus. Try a more specific AI engineering description.        |
+
+## Deployment
+
+The Next.js frontend runs on Cloudflare Workers. The FastAPI backend runs with Docker Compose on a Google Cloud VM (`asia-south1`) and is published through a Cloudflare Tunnel.
+
+```mermaid
+flowchart LR
+  B["Browser"] -->|pages| W["Cloudflare Workers: interview.vishalkirtaniya.in"]
+  B -->|API calls with session cookie| C["Cloudflare: api.vishalkirtaniya.in"]
+  C -->|Tunnel| A["FastAPI container on GCP VM"]
+  A --> D[("Data volume: SQLite and index")]
+  A --> O["OpenRouter"]
+```
+
+### Backend (GCP VM)
+
+1. In Cloudflare Zero Trust, create a tunnel with the public hostname `api.vishalkirtaniya.in` and the service `http://app:8000`.
+2. Install Docker on the VM and copy the project there, including `data/index` and `data/chunks.jsonl`.
+3. Create `.env` with the variables above, including `TUNNEL_TOKEN` and `CORS_ORIGINS=https://interview.vishalkirtaniya.in`.
+4. Build and start:
+
+```
+sudo docker compose up -d --build
+```
+
+Run the same command after every code change. No inbound ports need to be opened for the app.
+
+```
+sudo docker compose ps                      # container status
+sudo docker compose logs -f app             # backend logs
+sudo docker compose logs cloudflared        # tunnel logs
+sudo docker compose exec app python -m ai_interviewer.auth make-admin you@example.com
+```
+
+Accounts and interviews live in the `interviewer-data` Docker volume. `docker compose down -v` deletes it.
+
+### Frontend (Cloudflare Workers)
+
+`frontend/.env.production` must contain:
+
+```
+NEXT_PUBLIC_API_URL=https://api.vishalkirtaniya.in
+```
+
+`.env.local` overrides it, so move that file away before deploying.
+
+```
+cd frontend
+npm install
+npx wrangler login
+npm run deploy
+```
+
+### Check the connection
+
+```
+curl -si -H "Origin: https://interview.vishalkirtaniya.in" https://api.vishalkirtaniya.in/auth/me | grep -i access-control
+```
+
+It should print `access-control-allow-origin` and `access-control-allow-credentials`. If the app says it cannot connect to the interview service and these are missing, rebuild the backend.
 
 ## Command-line reference
 
@@ -419,7 +502,7 @@ On Windows PowerShell, set the variable first: `$env:CHAT_MODEL = "some/model:fr
 
 | Command                                            | Purpose                                                   |
 | -------------------------------------------------- | --------------------------------------------------------- |
-| `uv run uvicorn ai_interviewer.api:app --reload`   | Start the web app and API (`--port N` to change the port) |
+| `uv run uvicorn ai_interviewer.api.main:app --reload` | Start the API (`--port N` to change the port) |
 | `uv run pytest`                                    | Run all tests (no API key needed)                         |
 | `uv run pytest tests/interviewer/test_store.py -q` | Run one test file quietly                                 |
 | `uv run ruff check .` and `uv run ruff format .`   | Lint and format                                           |
@@ -579,7 +662,7 @@ uv run python -m ai_interviewer.auth make-admin you@example.com   # allows test 
 - Sessions last 7 days, in an HttpOnly cookie that is marked Secure over HTTPS.
 - Not included: email verification, password reset, or per-user usage limits.
 - Interviews created before accounts existed have no owner and can no longer be opened.
-- Caddy's basic auth is still in `docker/Caddyfile`. Remove it if the app's own sign-in is enough.
+- State-changing requests from origins not listed in `CORS_ORIGINS` are rejected (the API's own pages are allowed).
 
 ## Your own questions
 

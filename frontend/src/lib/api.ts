@@ -28,7 +28,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return payload as T;
 }
 export async function apiBlob(path: string): Promise<Blob> {
-  const response = await fetch(`${PREFIX}${path}`, { credentials: "same-origin", cache: "no-store" });
+  const response = await fetch(`${PREFIX}${path}`, { credentials: "include", cache: "no-store" });
   if (!response.ok) {
     if (response.status === 401 && typeof window !== "undefined") window.location.assign("/login");
     throw new ApiRequestError("Voice playback is unavailable right now.", response.status);

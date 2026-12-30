@@ -87,6 +87,12 @@ class Settings:  # all project settings in one place
         "course_chunks"  # Chroma collection name (needs at least 3 characters)__init__
     )
 
+    CORS_ORIGINS: str = field(
+        default_factory=lambda: os.getenv(
+            "CORS_ORIGINS", "https://interview.vishalkirtaniya.in,http://localhost:3000"
+        )
+    )
+
     APP_URL: str = field(
         default_factory=lambda: os.getenv("APP_URL", "http://localhost:8000")
     )  # sent to OpenRouter as the referer

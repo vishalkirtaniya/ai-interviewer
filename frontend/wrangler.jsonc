@@ -4,6 +4,5 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "routes": [{ "pattern": "interview.vishalkirtaniya.in", "custom_domain": true }],
-  "vars": { "BACKEND_URL": "https://api.vishalkirtaniya.in" }
+  "routes": [{ "pattern": "interview.vishalkirtaniya.in", "custom_domain": true }]
 }

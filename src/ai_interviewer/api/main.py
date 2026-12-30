@@ -1,6 +1,10 @@
 import logging
 import time
 
+from urllib.parse import urlsplit
+from fastapi.middleware.cors import CORSMiddleware
+from ai_interviewer.config import settings
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
@@ -30,6 +34,22 @@ def create_app(
     app = FastAPI(title="AI Interviewer")
 
     app.state.services = services
+
+    origins = [o.strip().rstrip("/") for o in settings.CORS_ORIGINS.split(",") if o.strip()]
+
+    @app.middleware("http")
+    async def check_origin(request: Request, call_next):
+        origin = request.headers.get("origin")
+        if (
+            request.method not in ("GET", "HEAD", "OPTIONS")
+            and origin
+            and origin not in origins
+            and urlsplit(origin).netloc != request.headers.get("host")
+        ):
+            return JSONResponse(
+                {"detail": "origin not allowed", "code": "bad_origin"}, status_code=403
+            )
+        return await call_next(request)
 
     @app.middleware("http")
     async def log_requests(request: Request, call_next):
@@ -68,6 +88,14 @@ def create_app(
         if signed_in(request, svc) is None:
             return RedirectResponse("/login", status_code=303)
         return page("index.html")
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["*"],
+    )
 
     app.include_router(interviews_router)
     app.include_router(rounds_router)

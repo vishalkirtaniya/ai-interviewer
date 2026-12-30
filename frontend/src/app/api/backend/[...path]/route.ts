@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 async function proxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
-  const origin = process.env.BACKEND_URL;
+  const origin = process.env.NEXT_PUBLIC_API_URL;
   if (!origin) return NextResponse.json({ detail: "BACKEND_URL is not configured" }, { status: 500 });
   const upstreamUrl = new URL(`/${path.map(encodeURIComponent).join("/")}${request.nextUrl.search}`, origin);
   const headers = new Headers(request.headers);
